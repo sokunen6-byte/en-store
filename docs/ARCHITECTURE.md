@@ -1,6 +1,6 @@
 # 📐 System Architecture
 
-EnShop is engineered as a **decoupled full-stack web application** separating the **React 19 Single-Page Application (SPA)** from the **Django 5.2 REST API**, communicating strictly over JSON/HTTP with stateless JWT authentication.
+EnStore is engineered as a **decoupled full-stack web application** separating the **React 19 Single-Page Application (SPA)** from the **Django 5.2 REST API**, communicating strictly over JSON/HTTP with stateless JWT authentication.
 
 ---
 

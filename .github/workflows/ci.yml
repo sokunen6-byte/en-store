@@ -1,5 +1,5 @@
 # ============================================================
-#  EnShop CI — GitHub Actions
+#  EnStore CI — GitHub Actions
 #  Runs on every push / PR to the `develop` branch
 # ============================================================
 name: CI
@@ -23,7 +23,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: enshop_ci
+          POSTGRES_DB: enstore_ci
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
@@ -40,7 +40,7 @@ jobs:
       SECRET_KEY: ci-secret-key-not-used-in-production
       DEBUG: "True"
       ALLOWED_HOSTS: localhost,127.0.0.1,testserver
-      DB_NAME: enshop_ci
+      DB_NAME: enstore_ci
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_HOST: 127.0.0.1

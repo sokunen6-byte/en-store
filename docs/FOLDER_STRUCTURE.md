@@ -1,9 +1,9 @@
 # 📂 Project Folder Structure
 
-Complete layout of the **EnShop** repository across backend, frontend, documentation, and developer scripts.
+Complete layout of the **EnStore** repository across backend, frontend, documentation, and developer scripts.
 
 ```text
-Project/
+EnStore/
 ├── backend/                               # Django 5.2 + DRF REST API
 │   ├── config/                            # Project configuration package
 │   │   ├── settings.py                    # Environment-aware Django, JWT, CORS & DB config

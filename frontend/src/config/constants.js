@@ -6,14 +6,14 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api";
 
 export const APP_CONFIG = {
-  name: "EnShop",
+  name: "EnStore",
   tagline: "Curated Luxury & Minimalist Essentials",
   currency: {
     symbol: "$",
     code: "USD",
   },
   contact: {
-    email: "support@enshop.com",
+    email: "support@enstore.com",
     phone: "+1 (800) 555-0199",
     address: "123 Fashion Blvd, Suite 400, New York, NY 10001",
   },

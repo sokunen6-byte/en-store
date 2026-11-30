@@ -1,6 +1,6 @@
 # ⚡ Setup & Local Development Guide
 
-Follow this guide to run **EnShop** locally using PostgreSQL, Django, and React.
+Follow this guide to run **EnStore** locally using PostgreSQL, Django, and React.
 
 ---
 

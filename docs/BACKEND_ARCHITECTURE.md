@@ -1,6 +1,6 @@
 # ⚙️ Backend Architecture (`backend/`)
 
-The **EnShop** backend is built with **Python 3.12**, **Django 5.2**, and **Django REST Framework (DRF 3.18)** backed by **PostgreSQL**.
+The **EnStore** backend is built with **Python 3.12**, **Django 5.2**, and **Django REST Framework (DRF 3.18)** backed by **PostgreSQL**.
 
 ---
 

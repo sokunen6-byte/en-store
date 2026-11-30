@@ -1,6 +1,6 @@
 # 🗄️ Database Schema
 
-EnShop uses **PostgreSQL** (`booktime` by default) managed through Django ORM models defined in [`backend/main/models.py`](../backend/main/models.py).
+EnStore uses **PostgreSQL** (`booktime` by default) managed through Django ORM models defined in [`backend/main/models.py`](../backend/main/models.py).
 
 ---
 

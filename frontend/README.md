@@ -1,6 +1,6 @@
-# ⚛️ EnShop Frontend
+# ⚛️ EnStore Frontend
 
-React 19 + Vite 8 + Tailwind CSS v4 Single-Page Application for **EnShop**.
+React 19 + Vite 8 + Tailwind CSS v4 Single-Page Application for **EnStore**.
 
 ## Quick Commands
 

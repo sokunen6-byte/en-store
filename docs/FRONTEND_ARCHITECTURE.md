@@ -1,6 +1,6 @@
 # ⚛️ Frontend Architecture (`frontend/`)
 
-The **EnShop** frontend is a **React 19** Single-Page Application compiled with **Vite 8**, styled with **Tailwind CSS v4** + CSS Modules, and backed by **Zustand** global stores.
+The **EnStore** frontend is a **React 19** Single-Page Application compiled with **Vite 8**, styled with **Tailwind CSS v4** + CSS Modules, and backed by **Zustand** global stores.
 
 ---
 
