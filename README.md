@@ -462,5 +462,4 @@ Explore the [`docs/`](docs) directory for detailed technical references:
 ## 📄 License & Academic Context
 
 EnShop is developed as a **Year 3 Semester 1 — Python II** full-stack web engineering project demonstrating decoupled REST API architecture with **Django REST Framework**, **PostgreSQL**, **JWT Authentication**, and **React 19 + Vite**.
-# shopping-web
-# en-store
+
