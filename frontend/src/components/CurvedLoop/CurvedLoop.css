@@ -1,0 +1,38 @@
+.curved-loop-jacket {
+  min-height: var(--curved-loop-min-height, 100vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.curved-loop-svg {
+  width: 100%;
+  aspect-ratio: 100 / 12;
+  overflow: visible;
+  display: block;
+  fill: currentColor;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* Compact variant for bars, headers and announcement strips */
+.curved-loop-compact,
+.curved-loop-announcement {
+  min-height: 100% !important;
+  height: 100% !important;
+  max-height: 2.25rem;
+}
+
+.curved-loop-compact .curved-loop-svg,
+.curved-loop-announcement .curved-loop-svg {
+  height: 100%;
+  max-height: 2.25rem;
+  width: auto;
+  max-width: 100%;
+}

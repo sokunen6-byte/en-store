@@ -1,0 +1,19 @@
+:global {
+/* ── OrdersPage Styles ───────────────────────────────────────────── */
+.orders-page-wrap {
+  width: 100%;
+}
+
+.order-card {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s ease;
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

@@ -1,0 +1,26 @@
+{
+  "nav": {
+    "home": "Home",
+    "products": "Products",
+    "aboutUs": "About Us",
+    "contactUs": "Contact Us",
+    "cart": "Cart",
+    "orders": "Orders",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out"
+  },
+  "actions": {
+    "addToCart": "+ Add",
+    "view": "View",
+    "checkout": "Proceed to Checkout",
+    "continueShopping": "Continue Shopping",
+    "apply": "Apply",
+    "submit": "Submit"
+  },
+  "payment": {
+    "creditCard": "Credit / Debit Card",
+    "bakong": "Bakong KHQR",
+    "cod": "Cash on Delivery"
+  }
+}

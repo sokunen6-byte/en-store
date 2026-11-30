@@ -1,0 +1,23 @@
+:global {
+/* ── CheckoutPage Styles ─────────────────────────────────────────── */
+.checkout-page-wrap {
+  width: 100%;
+}
+
+.checkout-step-card {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.checkout-sidebar {
+  position: sticky;
+  top: 6rem;
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

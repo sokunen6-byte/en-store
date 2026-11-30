@@ -1,0 +1,229 @@
+/* ── Login Component Styles (CSS Modules) ─────────────────────── */
+
+.login-wrapper,
+.loginWrapper {
+  width: 100%;
+}
+
+.login-form-wrap,
+.loginFormWrap {
+  width: 100%;
+}
+
+.login-redirect-banner,
+.loginRedirectBanner {
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-elevated);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.625;
+  color: var(--text-secondary);
+}
+
+.login-redirect-icon,
+.loginRedirectIcon {
+  margin-top: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  color: var(--accent-highlight);
+}
+
+.login-redirect-link,
+.loginRedirectLink {
+  font-weight: 700;
+  color: var(--accent-highlight);
+  text-decoration: underline;
+}
+
+.login-error-banner,
+.loginErrorBanner {
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background-color: rgba(239, 68, 68, 0.1);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #ef4444;
+}
+
+.login-error-icon,
+.loginErrorIcon {
+  margin-top: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+}
+
+.login-form,
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login-field,
+.loginField {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-field-header,
+.loginFieldHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-field-hint,
+.loginFieldHint {
+  margin-bottom: 0.375rem;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.login-input-group,
+.loginInputGroup {
+  position: relative;
+}
+
+.login-input-icon,
+.loginInputIcon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  height: 1rem;
+  width: 1rem;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.login-toggle-pw,
+.loginTogglePw {
+  position: absolute;
+  right: 0.625rem;
+  top: 50%;
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.login-toggle-pw:hover,
+.loginTogglePw:hover {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.login-remember-row,
+.loginRememberRow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: fit-content;
+  margin-top: -0.125rem;
+  margin-bottom: 0.125rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-remember-input,
+.loginRememberInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.login-remember-box,
+.loginRememberBox {
+  display: inline-flex;
+  height: 1.125rem;
+  width: 1.125rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.35rem;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--accent-cta-text);
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.login-remember-row:hover .login-remember-box,
+.loginRememberRow:hover .loginRememberBox {
+  border-color: var(--text-muted);
+}
+
+.login-remember-input:focus-visible + .login-remember-box,
+.loginRememberInput:focus-visible + .loginRememberBox {
+  outline: 2px solid var(--accent-highlight);
+  outline-offset: 2px;
+}
+
+.login-remember-box--checked,
+.loginRememberBoxChecked {
+  border-color: var(--accent-cta);
+  background-color: var(--accent-cta);
+  color: var(--accent-cta-text);
+}
+
+.login-remember-row:hover .login-remember-box--checked,
+.loginRememberRow:hover .loginRememberBoxChecked {
+  border-color: var(--accent-cta-hover);
+  background-color: var(--accent-cta-hover);
+}
+
+.login-remember-label,
+.loginRememberLabel {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color 0.18s ease;
+}
+
+.login-remember-row:hover .login-remember-label,
+.loginRememberRow:hover .loginRememberLabel {
+  color: var(--text-primary);
+}
+
+.login-footer-text,
+.loginFooterText {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.login-footer-link,
+.loginFooterLink {
+  font-weight: 800;
+  color: var(--accent-highlight);
+  text-decoration: none;
+}
+
+.login-footer-link:hover,
+.loginFooterLink:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,72 @@
+/* ── ProvinceCombobox Component Styles (CSS Modules) ───────────────── */
+.province-combobox-container,
+.provinceComboboxContainer {
+  width: 100%;
+  position: relative;
+}
+
+/* Ensure padding-left and padding-right are properly enforced over any generic input rules */
+.province-combobox-input,
+.provinceComboboxInput {
+  width: 100%;
+  padding-left: 2.85rem !important; /* 46px clearance so text never collides with search icon */
+  padding-right: 4.25rem !important; /* clearance for clear + chevron controls */
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.province-combobox-input::placeholder,
+.provinceComboboxInput::placeholder {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.combobox-search-icon,
+.comboboxSearchIcon {
+  color: var(--accent-highlight);
+  transition: color 0.2s ease;
+}
+
+.province-combobox-container:focus-within .combobox-search-icon,
+.provinceComboboxContainer:focus-within .comboboxSearchIcon {
+  color: var(--accent-highlight);
+}
+
+.combobox-trailing-controls,
+.comboboxTrailingControls {
+  z-index: 2;
+}
+
+.combobox-clear-btn,
+.comboboxClearBtn {
+  background: transparent;
+}
+
+.combobox-chevron-btn,
+.comboboxChevronBtn {
+  background: transparent;
+}
+
+.province-combobox-menu,
+.provinceComboboxMenu {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border-subtle);
+}
+
+.province-combobox-item,
+.provinceComboboxItem {
+  transition: all 0.15s ease;
+}
+
+.province-combobox-item:active,
+.provinceComboboxItem:active {
+  transform: scale(0.995);
+}

@@ -1,0 +1,15 @@
+:global {
+/* ── LoginPage Styles ────────────────────────────────────────────── */
+.login-form-wrap {
+  width: 100%;
+}
+
+.login-input-group {
+  position: relative;
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

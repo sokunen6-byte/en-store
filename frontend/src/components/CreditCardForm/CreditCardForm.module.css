@@ -1,0 +1,14 @@
+/* ── CreditCardForm Component Styles (CSS Modules) ───────────── */
+.credit-card-preview,
+.creditCardPreview {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+  margin: 0 auto;
+  aspect-ratio: 1.586;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  color: #ffffff;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}

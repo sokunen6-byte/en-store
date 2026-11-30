@@ -1,0 +1,80 @@
+import React from "react";
+import { CheckCircle2, AlertCircle, Info, X, ShoppingBag } from "lucide-react";
+import { useToastStore } from "../../store/toastStore";
+import styles from "./ToastContainer.module.css";
+
+export default function ToastContainer() {
+  const { toasts, removeToast } = useToastStore();
+
+  if (toasts.length === 0) return null;
+
+  return (
+    <div className="pointer-events-none fixed right-4 top-4 z-[9999] flex w-full max-w-sm flex-col gap-2.5 sm:right-5 sm:top-5">
+      {toasts.map((t) => {
+        const isSuccess = t.type === "success";
+        const isError = t.type === "error";
+
+        return (
+          <div
+            key={t.id}
+            className={`${styles["toast-item"]} pointer-events-auto relative overflow-hidden rounded-2xl border border-(--border-subtle) bg-(--bg-surface)/95 p-4 shadow-(--shadow-modal) backdrop-blur-md`}
+          >
+            <div className="flex items-start gap-3">
+              {/* Icon */}
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  isSuccess
+                    ? "bg-(--success-soft) text-(--success)"
+                    : isError
+                    ? "bg-(--danger-soft) text-(--danger)"
+                    : "bg-sky-500/10 text-sky-500"
+                }`}
+              >
+                {isSuccess ? (
+                  <CheckCircle2 className="h-[18px] w-[18px]" />
+                ) : isError ? (
+                  <AlertCircle className="h-[18px] w-[18px]" />
+                ) : (
+                  <Info className="h-[18px] w-[18px]" />
+                )}
+              </div>
+
+              {/* Content */}
+              <div className="min-w-0 flex-1 pt-0.5">
+                <h4 className="text-[13px] font-bold leading-tight text-(--text-primary)">
+                  {t.title}
+                </h4>
+                {t.message && (
+                  <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-(--text-muted)">
+                    {t.message}
+                  </p>
+                )}
+                {t.action && (
+                  <button
+                    onClick={() => {
+                      t.action.onClick();
+                      removeToast(t.id);
+                    }}
+                    className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-(--accent-highlight) transition-colors hover:text-(--accent-highlight-hover)"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    {t.action.label}
+                  </button>
+                )}
+              </div>
+
+              {/* Close */}
+              <button
+                onClick={() => removeToast(t.id)}
+                aria-label="Dismiss notification"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-muted) hover:text-(--text-primary)"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

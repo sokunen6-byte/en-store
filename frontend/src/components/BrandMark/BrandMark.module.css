@@ -1,0 +1,8 @@
+/* ── BrandMark Component Styles (CSS Modules) ─────────────────── */
+.brand-mark,
+.brandMark {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}

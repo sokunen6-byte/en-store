@@ -1,0 +1,18 @@
+:global {
+/* ── ProductsPage Styles ─────────────────────────────────────────── */
+.products-page-wrap {
+  width: 100%;
+}
+
+.products-filter-bar {
+  border-radius: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

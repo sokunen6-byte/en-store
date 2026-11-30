@@ -1,0 +1,6 @@
+/* ── HomePage Module Styles ────────────────────────────────────────── */
+@import "./HomePage.css";
+
+.pageRoot {
+  display: contents;
+}

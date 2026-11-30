@@ -1,0 +1,31 @@
+:global {
+/* ── OrderSuccessPage Styles ─────────────────────────────────────── */
+.order-success-card {
+  border-radius: 2rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.order-success-icon {
+  animation: success-bounce 0.5s ease-out;
+}
+}
+
+@keyframes success-bounce {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.pageRoot {
+  display: contents;
+}

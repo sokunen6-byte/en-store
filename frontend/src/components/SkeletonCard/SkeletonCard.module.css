@@ -1,0 +1,12 @@
+/* ── SkeletonCard Component Styles (CSS Modules) ─────────────────── */
+.skeleton-card,
+.skeletonCard {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.4rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}

@@ -1,0 +1,1106 @@
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight,
+  ChevronRight,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  Lock,
+  LogIn,
+  UserPlus,
+  Eye,
+  MapPin,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Banknote,
+  QrCode,
+  RefreshCw,
+  Phone,
+  Building,
+  FileText,
+  UserCheck,
+} from "lucide-react";
+import api from "../../services/api";
+import { useCartStore } from "../../store/cartStore";
+import { useAuthStore } from "../../store/authStore";
+import { toast } from "../../store/toastStore";
+import ProductImage from "../../components/ProductImage/ProductImage";
+import BakongQRModal from "../../components/BakongQRModal/BakongQRModal";
+import CreditCardForm from "../../components/CreditCardForm/CreditCardForm";
+import ProvinceCombobox from "../../components/ProvinceCombobox/ProvinceCombobox";
+import "./CartPage.css";
+import styles from "./CartPage.module.css";
+const _pageRoot = styles.pageRoot;
+
+const FREE_DELIVERY_THRESHOLD = 50;
+
+export default function CartPage() {
+  const { cart, loading, fetchCart, updateQuantity, removeFromCart, clearCart } =
+    useCartStore();
+  const { isAuthenticated, user } = useAuthStore();
+  const navigate = useNavigate();
+
+  const userFullName = user?.first_name
+    ? `${user.first_name} ${user.last_name || ""}`.trim()
+    : "";
+
+  // Saved addresses list for optional quick-fill
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [activeAddressId, setActiveAddressId] = useState(null);
+
+  // Delivery Form State (Direct Inputs filled by user)
+  const [deliveryForm, setDeliveryForm] = useState({
+    fullName: userFullName || "",
+    phone: "",
+    email: user?.email || "",
+    city: "Phnom Penh",
+    district: "",
+    sangkat: "",
+    streetAddress: "",
+    buildingUnit: "",
+    postalCode: "12000",
+    deliveryNotes: "",
+  });
+
+  // Payment State
+  const [paymentMethod, setPaymentMethod] = useState("khqr");
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState(null);
+
+  // Credit Card State
+  const [cardData, setCardData] = useState({
+    name: userFullName ? userFullName.toUpperCase() : "",
+    number: "",
+    expiry: "",
+    cvv: "",
+  });
+
+  const handleCardChange = (field, val) => {
+    setCardData((prev) => ({ ...prev, [field]: val }));
+  };
+
+  // Initial cart fetch
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
+
+  // Load existing saved addresses when authenticated for optional quick-fill
+  useEffect(() => {
+    let ignore = false;
+    if (!isAuthenticated) return;
+
+    api
+      .get("/addresses/")
+      .then((res) => {
+        if (ignore) return;
+        const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+        setSavedAddresses(list);
+      })
+      .catch((err) => {
+        console.error("Failed to load addresses:", err);
+        if (!ignore) setSavedAddresses([]);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [isAuthenticated]);
+
+  // Handle auto-fill from saved address
+  const handleSelectSavedAddress = (e) => {
+    const addrId = e.target.value;
+    if (!addrId) {
+      setActiveAddressId(null);
+      return;
+    }
+    const found = savedAddresses.find((a) => String(a.id) === String(addrId));
+    if (found) {
+      setActiveAddressId(found.id);
+      setDeliveryForm((prev) => ({
+        ...prev,
+        fullName: found.name || prev.fullName,
+        streetAddress: found.address1 || "",
+        city: found.city || "Phnom Penh",
+        postalCode: found.zip_code || "12000",
+      }));
+      toast.info(
+        "Address Populated",
+        "Saved address details filled below. You can customize any field."
+      );
+    }
+  };
+
+  // Execute order creation with Django backend
+  const executeOrderCreation = async (addressId) => {
+    setPlacingOrder(true);
+    setOrderError(null);
+    try {
+      const targetAddressId = addressId || activeAddressId;
+      if (!targetAddressId) {
+        throw new Error("Missing delivery address ID");
+      }
+
+      const res = await api.post("/orders/checkout/", {
+        shipping_address_id: targetAddressId,
+        billing_address_id: targetAddressId,
+      });
+
+      clearCart();
+      toast.success(
+        "Order Confirmed!",
+        `Order #${res.data.id} has been placed successfully.`
+      );
+      navigate(`/order-success/${res.data.id}`);
+    } catch (err) {
+      const msg =
+        err.response?.data?.error ||
+        "Failed to place order. Ensure your delivery address is complete.";
+      setOrderError(msg);
+      toast.error("Order Failed", msg);
+    } finally {
+      setPlacingOrder(false);
+    }
+  };
+
+  // Main Pay / Checkout handler
+  const handleProceedPayment = async () => {
+    if (!isAuthenticated) {
+      toast.info(
+        "Sign in required",
+        "Please log in or create an account to enter your location and pay."
+      );
+      navigate("/login?redirect=/cart");
+      return;
+    }
+
+    // Validate the direct delivery inputs
+    const { fullName, phone, city, streetAddress } = deliveryForm;
+
+    if (!fullName.trim()) {
+      toast.error("Recipient Name Required", "Please enter your full name in the delivery form.");
+      setOrderError("Please enter recipient name in the delivery form.");
+      return;
+    }
+
+    if (!phone.trim()) {
+      toast.error("Phone Number Required", "Please enter a contact phone number for the courier.");
+      setOrderError("Please enter your phone number so our courier can reach you.");
+      return;
+    }
+
+    if (!streetAddress.trim()) {
+      toast.error("Street Address Required", "Please enter your street address and house number.");
+      setOrderError("Please enter your street address and house number.");
+      return;
+    }
+
+    if (!city.trim()) {
+      toast.error("City / Province Required", "Please select or enter your city or province.");
+      setOrderError("Please specify your city or province.");
+      return;
+    }
+
+    if (paymentMethod === "card") {
+      if (!cardData.name || !cardData.number || !cardData.expiry || !cardData.cvv) {
+        toast.error("Card Details Incomplete", "Please complete card number, expiry, and CVV.");
+        setOrderError("Please enter all card details.");
+        return;
+      }
+    }
+
+    // Save/create address and proceed with checkout
+    setPlacingOrder(true);
+    setOrderError(null);
+    try {
+      const addressPayload = {
+        name: `${fullName.trim()}${phone.trim() ? ` (${phone.trim()})` : ""}`.slice(0, 60),
+        address1: streetAddress.trim().slice(0, 60),
+        address2: [
+          deliveryForm.sangkat.trim() ? `Sangkat ${deliveryForm.sangkat.trim()}` : null,
+          deliveryForm.district.trim() ? `Khan ${deliveryForm.district.trim()}` : null,
+          deliveryForm.buildingUnit.trim() ? `Unit: ${deliveryForm.buildingUnit.trim()}` : null,
+          deliveryForm.deliveryNotes.trim() ? `Note: ${deliveryForm.deliveryNotes.trim()}` : null,
+        ]
+          .filter(Boolean)
+          .join(", ")
+          .slice(0, 60),
+        city: city.trim().slice(0, 60),
+        zip_code: (deliveryForm.postalCode.trim() || "12000").slice(0, 12),
+        country: "cam",
+      };
+
+      const addrRes = await api.post("/addresses/", addressPayload);
+      const newAddressId = addrRes.data.id;
+      setActiveAddressId(newAddressId);
+
+      if (paymentMethod === "khqr") {
+        setPlacingOrder(false);
+        setIsQRModalOpen(true);
+        return;
+      }
+
+      await executeOrderCreation(newAddressId);
+    } catch (err) {
+      console.error("Failed to prepare address/order:", err);
+      const msg =
+        err.response?.data?.error ||
+        "Could not save delivery location. Please verify your details.";
+      setOrderError(msg);
+      toast.error("Order Failed", msg);
+      setPlacingOrder(false);
+    }
+  };
+
+  // Loading skeleton
+  if (loading && !cart) {
+    return (
+      <div className="container-page py-16">
+        <div className="mb-8 h-10 w-56 animate-pulse rounded-xl bg-(--bg-surface-elevated)" />
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="skeleton h-32 rounded-[1.4rem]" />
+            ))}
+          </div>
+          <div className="skeleton h-80 rounded-[1.4rem]" />
+        </div>
+      </div>
+    );
+  }
+
+  const lines = cart?.lines || [];
+
+  // Empty Cart State
+  if (lines.length === 0) {
+    if (!isAuthenticated) {
+      return (
+        <div className="container-page flex flex-col items-center justify-center py-24 text-center">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full border border-(--border-subtle) bg-(--bg-surface) text-(--accent-highlight) shadow-(--shadow-card)">
+            <Lock className="h-9 w-9 stroke-1" />
+          </span>
+          <span className="eyebrow mt-6 flex items-center justify-center gap-1.5">
+            <Eye className="h-3 w-3 text-(--accent-highlight)" />
+            Guest View Mode
+          </span>
+          <h1 className="mt-2 text-3xl font-semibold text-(--text-primary) sm:text-4xl">
+            Sign in to start ordering
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-(--text-muted)">
+            You are currently browsing EnShop as a guest. To add pieces to your bag and place an order, please sign in with your account or register if you are new.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <Link to="/login?redirect=/cart" className="btn btn-primary">
+              <LogIn className="h-4 w-4" />
+              Sign in to account
+            </Link>
+            <Link to="/register?redirect=/cart" className="btn btn-secondary">
+              <UserPlus className="h-4 w-4" />
+              Create new account
+            </Link>
+            <Link to="/products" className="btn btn-outline">
+              Browse collection
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="container-page flex flex-col items-center justify-center py-24 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full border border-(--border-subtle) bg-(--bg-surface) text-(--text-muted) shadow-(--shadow-card)">
+          <ShoppingBag className="h-9 w-9 stroke-1" />
+        </span>
+        <span className="eyebrow mt-6">Your basket</span>
+        <h1 className="mt-2 text-3xl font-semibold text-(--text-primary) sm:text-4xl">
+          It&apos;s feeling a little empty
+        </h1>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-(--text-muted)">
+          Add a few thoughtfully chosen pieces and they&apos;ll appear here, ready for checkout.
+        </p>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          <Link to="/products" className="btn btn-primary">
+            Browse the collection
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link to="/" className="btn btn-outline">
+            Back home
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const subtotal = parseFloat(cart?.total_price || 0);
+  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+  const progress = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
+  const itemCount = cart?.total_items || 0;
+  const khrAmount = Math.round(subtotal * 4100);
+
+  return (
+    <div className="container-page py-8 sm:py-10 transition-colors duration-200">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
+        <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
+          Home
+        </Link>
+        <ChevronRight className="h-3 w-3" />
+        <span className="text-(--text-secondary)">Cart &amp; Checkout</span>
+      </nav>
+
+      {/* Header */}
+      <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <span className="eyebrow">Direct Checkout</span>
+          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-4xl">
+            Shopping Cart &amp; Order
+          </h1>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-semibold text-(--text-muted)">
+          <span className="inline-flex items-center gap-1 rounded-full bg-(--bg-surface-elevated) px-3 py-1 font-bold text-(--text-primary)">
+            {itemCount} {itemCount === 1 ? "item" : "items"}
+          </span>
+          <span>·</span>
+          <span className="text-(--success) font-bold flex items-center gap-1">
+            <ShieldCheck className="h-4 w-4" />
+            Verified Secure
+          </span>
+        </div>
+      </div>
+
+      {orderError && (
+        <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 p-4 text-xs font-medium text-red-500">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{orderError}</span>
+        </div>
+      )}
+
+      {/* Main Grid: Left side content + Right side Payment & Summary */}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.45fr_1.05fr] xl:gap-10">
+        <div className="space-y-8">
+          {/* ── 1. Items Section ───────────────────────────── */}
+          <section className="rounded-3xl border border-(--border-subtle) bg-(--bg-surface) p-5 sm:p-7 shadow-(--shadow-card) space-y-5">
+            <div className="flex items-center justify-between border-b border-(--border-subtle) pb-4">
+              <div className="flex items-center gap-2.5">
+                <ShoppingBag className="h-5 w-5 text-(--accent-highlight)" />
+                <h2 className="text-base font-bold text-(--text-primary)">
+                  Your Bag ({itemCount})
+                </h2>
+              </div>
+              <Link
+                to="/products"
+                className="text-xs font-bold text-(--accent-highlight) hover:underline flex items-center gap-1"
+              >
+                + Add more items
+              </Link>
+            </div>
+
+            <div className="space-y-3.5">
+              {lines.map((line) => {
+                const product = line.product;
+
+                return (
+                  <div
+                    key={line.id}
+                    className="cart-item-row flex flex-col gap-4 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    {/* Product Media & Title */}
+                    <div className="flex min-w-0 items-center gap-4">
+                      <Link
+                        to={`/products/${product?.id}`}
+                        className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface) p-2"
+                      >
+                        <ProductImage
+                          product={product}
+                          alt={product?.name}
+                          placeholderLabel=""
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </Link>
+
+                      <div className="min-w-0">
+                        {product?.tags?.length > 0 && (
+                          <p className="mb-0.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-(--accent-highlight)">
+                            {product.tags[0].name}
+                          </p>
+                        )}
+                        <Link
+                          to={`/products/${product?.id}`}
+                          className="line-clamp-2 text-sm font-bold leading-snug text-(--text-primary) transition-colors hover:text-(--accent-highlight)"
+                        >
+                          {product?.name}
+                        </Link>
+                        <p className="mt-1 text-xs font-semibold text-(--text-muted)">
+                          ${parseFloat(product?.price || 0).toFixed(2)} each
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Quantity & Delete Controls */}
+                    <div className="flex items-center justify-between gap-4 border-t border-(--border-subtle) pt-3 sm:justify-end sm:border-0 sm:pt-0">
+                      <div className="flex items-center rounded-full border border-(--border-subtle) bg-(--bg-surface) p-1">
+                        <button
+                          onClick={() => updateQuantity(line.id, line.quantity - 1)}
+                          disabled={line.quantity <= 1}
+                          aria-label="Decrease quantity"
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) disabled:opacity-30 cursor-pointer"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="w-8 text-center text-xs font-extrabold text-(--text-primary)">
+                          {line.quantity}
+                        </span>
+                        <button
+                          onClick={() => updateQuantity(line.id, line.quantity + 1)}
+                          aria-label="Increase quantity"
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) cursor-pointer"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <span className="min-w-[4.5rem] text-right text-sm font-extrabold text-(--text-primary)">
+                        ${(parseFloat(product?.price || 0) * line.quantity).toFixed(2)}
+                      </span>
+
+                      <button
+                        onClick={() => {
+                          removeFromCart(line.id);
+                          toast.info(
+                            "Removed from cart",
+                            `"${line.product?.name || "Item"}" was removed from your basket.`
+                          );
+                        }}
+                        title="Remove item"
+                        aria-label={`Remove ${product?.name || "item"}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-(--text-muted) transition-all hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* ── 2. Delivery Location & Shipping Address (DIRECT INPUTS) ── */}
+          <section className="delivery-section rounded-3xl border border-(--border-subtle) bg-(--bg-surface) shadow-(--shadow-card) overflow-hidden">
+            {/* Section Header */}
+            <div className="delivery-section-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 py-5">
+              <div className="flex items-center gap-3">
+                <span className="delivery-header-icon flex h-10 w-10 items-center justify-center rounded-2xl">
+                  <MapPin className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold text-(--text-primary)">
+                    Delivery Location &amp; Shipping Address
+                  </h2>
+                  <p className="text-[11px] text-(--text-muted) mt-0.5">
+                    Fill in where you&apos;d like your order delivered
+                  </p>
+                </div>
+              </div>
+
+              {/* Quick-fill from saved addresses */}
+              {isAuthenticated && savedAddresses.length > 0 && (
+                <div className="saved-addr-pill flex items-center gap-2 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) px-3 py-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-(--accent-highlight) whitespace-nowrap">
+                    Quick-fill:
+                  </span>
+                  <select
+                    value={activeAddressId || ""}
+                    onChange={handleSelectSavedAddress}
+                    className="text-xs font-semibold bg-transparent text-(--text-primary) focus:outline-none cursor-pointer min-w-0 max-w-[200px]"
+                  >
+                    <option value="">Saved address…</option>
+                    {savedAddresses.map((addr) => (
+                      <option key={addr.id} value={addr.id}>
+                        {addr.name} · {addr.city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {!isAuthenticated ? (
+              <div className="mx-6 mb-6 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                    Sign in to enter delivery details
+                  </h3>
+                  <p className="mt-1 text-xs text-(--text-muted)">
+                    Log in or create an account to fill in your location and complete your order.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link to="/login?redirect=/cart" className="btn btn-primary btn-sm">
+                    Log in
+                  </Link>
+                  <Link to="/register?redirect=/cart" className="btn btn-secondary btn-sm">
+                    Sign up
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="px-6 pb-7 space-y-0">
+
+                {/* ── STEP 1: Contact ───────────────────────────────── */}
+                <div className="delivery-step">
+                  <div className="delivery-step-label">
+                    <span className="step-badge">1</span>
+                    <span className="step-title">Contact Information</span>
+                  </div>
+
+                  <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
+                    {/* Full Name */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <UserCheck className="delivery-field-icon" />
+                        Recipient Full Name
+                        <span className="required-star">*</span>
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g. Sokha Ronal"
+                        value={deliveryForm.fullName}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, fullName: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+
+                    {/* Phone */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <Phone className="delivery-field-icon" />
+                        Contact Phone Number
+                        <span className="required-star">*</span>
+                      </label>
+                      <div className="delivery-input-phone-wrap">
+                        <span className="phone-prefix">🇰🇭 +855</span>
+                        <input
+                          required
+                          type="tel"
+                          placeholder="12 345 678"
+                          value={deliveryForm.phone}
+                          onChange={(e) =>
+                            setDeliveryForm({ ...deliveryForm, phone: e.target.value })
+                          }
+                          className="delivery-input phone-input"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Email */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <FileText className="delivery-field-icon" />
+                        Email for Updates
+                        <span className="optional-tag">optional</span>
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="sokha@example.com"
+                        value={deliveryForm.email}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, email: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── STEP 2: Province / District ───────────────────── */}
+                <div className="delivery-step">
+                  <div className="delivery-step-label">
+                    <span className="step-badge">2</span>
+                    <span className="step-title">Province, City &amp; District</span>
+                  </div>
+
+                  <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
+                    {/* City/Province Searchable Combobox */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <MapPin className="delivery-field-icon" />
+                        City / Province
+                        <span className="required-star">*</span>
+                      </label>
+                      <ProvinceCombobox
+                        value={deliveryForm.city}
+                        onChange={(selectedCity) =>
+                          setDeliveryForm((prev) => ({ ...prev, city: selectedCity }))
+                        }
+                      />
+                    </div>
+
+                    {/* District */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        Khan / District
+                        <span className="required-star">*</span>
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g. Chamkar Mon, Sen Sok, Daun Penh"
+                        value={deliveryForm.district}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, district: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+
+                    {/* Sangkat */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        Sangkat / Commune
+                        <span className="required-star">*</span>
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g. BKK 1, Tuol Tum Poung, Phsar Thmey"
+                        value={deliveryForm.sangkat}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, sangkat: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+
+                    {/* Postal Code */}
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        Postal / ZIP Code
+                        <span className="optional-tag">optional</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="12000"
+                        value={deliveryForm.postalCode}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, postalCode: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── STEP 3: House & Street ────────────────────────── */}
+                <div className="delivery-step">
+                  <div className="delivery-step-label">
+                    <span className="step-badge">3</span>
+                    <span className="step-title">House, Street &amp; Building</span>
+                  </div>
+
+                  <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <Building className="delivery-field-icon" />
+                        Street Address &amp; House / Building No.
+                        <span className="required-star">*</span>
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="House #28, Street 302, near Russian Market"
+                        value={deliveryForm.streetAddress}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, streetAddress: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        Apt / Floor / Unit
+                        <span className="optional-tag">optional</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 4th Fl, Rm 402"
+                        value={deliveryForm.buildingUnit}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, buildingUnit: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── STEP 4: Delivery Instructions ────────────────── */}
+                <div className="delivery-step delivery-step--last">
+                  <div className="delivery-step-label">
+                    <span className="step-badge step-badge--note">✎</span>
+                    <span className="step-title">Delivery Instructions &amp; Landmark</span>
+                  </div>
+
+                  <div className="delivery-fields-grid">
+                    <div className="delivery-field-wrap">
+                      <label className="delivery-field-label">
+                        <FileText className="delivery-field-icon" />
+                        Note or Landmark
+                        <span className="optional-tag">optional</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Opposite Brown Coffee, call 10 mins before arrival"
+                        value={deliveryForm.deliveryNotes}
+                        onChange={(e) =>
+                          setDeliveryForm({ ...deliveryForm, deliveryNotes: e.target.value })
+                        }
+                        className="delivery-input"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* ── Right Column: Payment Method + Sticky Order Summary ─────────── */}
+        <aside className="lg:sticky lg:top-24 space-y-6">
+          {/* ── Payment Method Section ────────────────────── */}
+          <section className="rounded-3xl border border-(--border-subtle) bg-(--bg-surface) p-5 sm:p-6 shadow-(--shadow-card) space-y-4">
+            <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <CreditCard className="h-5 w-5 text-(--accent-highlight)" />
+                <div>
+                  <h2 className="text-base font-bold text-(--text-primary)">
+                    Payment Method
+                  </h2>
+                  <p className="text-[11px] text-(--text-muted)">
+                    Choose how you would like to pay
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Option A: ABA' QR (Default) */}
+              <label
+                onClick={() => setPaymentMethod("khqr")}
+                className={`payment-option-card flex flex-col justify-between p-3.5 ${
+                  paymentMethod === "khqr" ? "payment-option-card--active-khqr" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <div className="h-7 px-2 rounded-md bg-[#E1251B] text-white flex items-center justify-center font-black text-[11px] tracking-wider">
+                    KHQR
+                  </div>
+                  <input
+                    type="radio"
+                    name="cart_payment"
+                    checked={paymentMethod === "khqr"}
+                    onChange={() => setPaymentMethod("khqr")}
+                    className="accent-[#E1251B]"
+                  />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
+                    ABA&apos; QR · KHQR
+                  </p>
+                  <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
+                    ABA Mobile &amp; Apps
+                  </p>
+                  <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
+                    Instant scan to pay
+                  </p>
+                </div>
+              </label>
+
+              {/* Option B: Credit / Debit Card */}
+              <label
+                onClick={() => setPaymentMethod("card")}
+                className={`payment-option-card flex flex-col justify-between p-3.5 ${
+                  paymentMethod === "card" ? "payment-option-card--active" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <div className="flex items-center gap-1 text-(--accent-highlight)">
+                    <CreditCard className="h-5 w-5" />
+                  </div>
+                  <input
+                    type="radio"
+                    name="cart_payment"
+                    checked={paymentMethod === "card"}
+                    onChange={() => setPaymentMethod("card")}
+                    className="accent-(--accent-highlight)"
+                  />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
+                    Credit / Debit Card
+                  </p>
+                  <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
+                    Visa, MasterCard, JCB
+                  </p>
+                  <p className="text-[10px] text-(--text-muted) mt-1">
+                    Encrypted SSL
+                  </p>
+                </div>
+              </label>
+
+              {/* Option C: Cash on Delivery */}
+              <label
+                onClick={() => setPaymentMethod("cod")}
+                className={`payment-option-card flex flex-col justify-between p-3.5 ${
+                  paymentMethod === "cod" ? "payment-option-card--active" : ""
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2.5">
+                  <div className="h-7 w-7 rounded-md bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                    <Banknote className="h-4 w-4" />
+                  </div>
+                  <input
+                    type="radio"
+                    name="cart_payment"
+                    checked={paymentMethod === "cod"}
+                    onChange={() => setPaymentMethod("cod")}
+                    className="accent-emerald-600"
+                  />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
+                    Cash on Delivery
+                  </p>
+                  <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
+                    Pay upon arrival
+                  </p>
+                  <p className="text-[10px] text-(--text-muted) mt-1">
+                    No card required
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {/* ABA QR Preview Highlight */}
+            {paymentMethod === "khqr" && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-[#E1251B] text-white flex items-center justify-center font-black text-xs shrink-0">
+                    ABA
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-(--text-primary)">
+                      Official Merchant: EN SOKUN
+                    </h4>
+                    <p className="text-[11px] text-(--text-muted)">
+                      USD: 006 347 202 · KHR: 006 347 203
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsQRModalOpen(true)}
+                  className="btn btn-outline btn-sm text-xs font-bold cursor-pointer"
+                >
+                  <QrCode className="h-3.5 w-3.5 mr-1" />
+                  View QR Code
+                </button>
+              </div>
+            )}
+
+            {/* Credit Card Inline Form */}
+            {paymentMethod === "card" && (
+              <div className="pt-2 border-t border-(--border-subtle)">
+                <CreditCardForm cardData={cardData} onChange={handleCardChange} />
+              </div>
+            )}
+          </section>
+
+          {/* ── Order Summary Card ────────────────────────── */}
+          <div className="overflow-hidden rounded-3xl border border-(--border-subtle) bg-(--bg-surface) shadow-(--shadow-card)">
+            <div className="border-b border-(--border-subtle) px-6 py-5">
+              <h2 className="text-xl font-semibold text-(--text-primary)">
+                Order Summary
+              </h2>
+              <p className="mt-1 text-[11px] text-(--text-muted)">
+                Review total, delivery destination &amp; payment.
+              </p>
+            </div>
+
+            <div className="space-y-5 px-6 py-5">
+              {/* Free delivery progress */}
+              <div className="rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) p-3.5">
+                <div className="flex items-center gap-2 text-[11px] font-semibold text-(--text-secondary)">
+                  <Truck className="h-4 w-4 shrink-0 text-(--accent-highlight)" />
+                  {remaining > 0 ? (
+                    <span>
+                      Add{" "}
+                      <strong className="text-(--text-primary)">
+                        ${remaining.toFixed(2)}
+                      </strong>{" "}
+                      more for free delivery
+                    </span>
+                  ) : (
+                    <span className="text-(--success) font-bold">
+                      Free delivery unlocked!
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-(--border-subtle)">
+                  <div
+                    className="h-full rounded-full bg-(--accent-highlight) transition-all duration-500"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Price Breakdown */}
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between text-(--text-muted)">
+                  <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})</span>
+                  <span className="font-bold text-(--text-primary)">
+                    ${subtotal.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-(--text-muted)">
+                  <span>Estimated delivery</span>
+                  <span className="font-bold text-(--success)">
+                    {remaining > 0 ? "$0.00 (Standard)" : "Free"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-(--text-muted)">
+                  <span>Tax</span>
+                  <span className="font-bold text-(--text-primary)">
+                    $0.00
+                  </span>
+                </div>
+              </div>
+
+              {/* Destination & Payment Recap Chips */}
+              <div className="rounded-2xl border border-(--border-subtle) bg-(--bg-surface-elevated) p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-(--accent-highlight)" />
+                    Location:
+                  </span>
+                  <span className="font-bold text-(--text-primary) truncate max-w-[170px] text-right">
+                    {deliveryForm.fullName.trim()
+                      ? `${deliveryForm.fullName.trim()} (${deliveryForm.city})`
+                      : "Fill in details"}
+                  </span>
+                </div>
+                {deliveryForm.phone.trim() && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 text-(--accent-highlight)" />
+                      Phone:
+                    </span>
+                    <span className="font-bold text-(--text-primary) text-right">
+                      {deliveryForm.phone.trim()}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 text-(--accent-highlight)" />
+                    Payment:
+                  </span>
+                  <span className="font-bold text-(--text-primary) text-right">
+                    {paymentMethod === "khqr"
+                      ? "ABA' QR (EN SOKUN)"
+                      : paymentMethod === "card"
+                      ? "Credit / Debit Card"
+                      : "Cash on Delivery"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Total */}
+              <div className="border-t border-(--border-subtle) pt-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm font-bold text-(--text-primary)">
+                    Total Amount
+                  </span>
+                  <div className="text-right">
+                    <span className="font-heading text-2xl sm:text-3xl font-semibold text-(--text-primary)">
+                      ${subtotal.toFixed(2)}
+                    </span>
+                    <p className="text-[11px] font-bold text-[#E1251B] mt-0.5">
+                      ៛ {khrAmount.toLocaleString()} KHR
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Action Button */}
+              <button
+                type="button"
+                onClick={handleProceedPayment}
+                disabled={placingOrder}
+                className={`btn btn-block py-4 text-sm font-extrabold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  paymentMethod === "khqr"
+                    ? "bg-[#E1251B] hover:bg-[#c91e15] text-white"
+                    : "btn-primary"
+                }`}
+              >
+                {placingOrder ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    Placing Order...
+                  </>
+                ) : !isAuthenticated ? (
+                  <>
+                    <Lock className="h-4 w-4" />
+                    Sign in to Place Order
+                  </>
+                ) : paymentMethod === "khqr" ? (
+                  <>
+                    <QrCode className="h-4 w-4" />
+                    Pay ${subtotal.toFixed(2)} with ABA&apos; QR
+                  </>
+                ) : paymentMethod === "card" ? (
+                  <>
+                    <CreditCard className="h-4 w-4" />
+                    Pay ${subtotal.toFixed(2)} with Card
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    Place Order (${subtotal.toFixed(2)})
+                  </>
+                )}
+              </button>
+
+              <div className="space-y-1 text-center pt-1">
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-(--text-muted)">
+                  <ShieldCheck className="h-3.5 w-3.5 text-(--success)" />
+                  Safe &amp; encrypted checkout · 30-day easy returns
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* ABA' QR Modal */}
+      <BakongQRModal
+        isOpen={isQRModalOpen}
+        onClose={() => setIsQRModalOpen(false)}
+        onConfirmPayment={() => {
+          setIsQRModalOpen(false);
+          executeOrderCreation(activeAddressId);
+        }}
+        totalAmount={subtotal}
+      />
+    </div>
+  );
+}

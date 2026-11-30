@@ -1,0 +1,141 @@
+/* ── Register Component Styles (CSS Modules) ──────────────────── */
+
+.register-wrapper,
+.registerWrapper {
+  width: 100%;
+}
+
+.register-redirect-banner,
+.registerRedirectBanner {
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-elevated);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.625;
+  color: var(--text-secondary);
+}
+
+.register-redirect-icon,
+.registerRedirectIcon {
+  margin-top: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+  color: var(--accent-highlight);
+}
+
+.register-redirect-link,
+.registerRedirectLink {
+  font-weight: 700;
+  color: var(--accent-highlight);
+  text-decoration: underline;
+}
+
+.register-error-banner,
+.registerErrorBanner {
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background-color: rgba(239, 68, 68, 0.1);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #ef4444;
+}
+
+.register-error-icon,
+.registerErrorIcon {
+  margin-top: 0.125rem;
+  height: 1rem;
+  width: 1rem;
+  flex-shrink: 0;
+}
+
+.register-form,
+.registerForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.register-row,
+.registerRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.register-field,
+.registerField {
+  display: flex;
+  flex-direction: column;
+}
+
+.register-input-group,
+.registerInputGroup {
+  position: relative;
+}
+
+.register-input-icon,
+.registerInputIcon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  height: 1rem;
+  width: 1rem;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.register-toggle-pw,
+.registerTogglePw {
+  position: absolute;
+  right: 0.625rem;
+  top: 50%;
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.register-toggle-pw:hover,
+.registerTogglePw:hover {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.register-footer-text,
+.registerFooterText {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.register-footer-link,
+.registerFooterLink {
+  font-weight: 800;
+  color: var(--accent-highlight);
+  text-decoration: none;
+}
+
+.register-footer-link:hover,
+.registerFooterLink:hover {
+  text-decoration: underline;
+}
