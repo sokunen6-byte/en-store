@@ -1,0 +1,20 @@
+:global {
+/* ── AboutUsPage Styles ─────────────────────────────────────────── */
+.about-hero-section {
+  position: relative;
+  overflow: hidden;
+}
+
+.about-value-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.about-value-card:hover {
+  transform: translateY(-2px);
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

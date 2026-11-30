@@ -1,0 +1,15 @@
+:global {
+/* ── RegisterPage Styles ─────────────────────────────────────────── */
+.register-form-wrap {
+  width: 100%;
+}
+
+.register-input-group {
+  position: relative;
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

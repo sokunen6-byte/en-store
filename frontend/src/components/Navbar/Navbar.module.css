@@ -1,0 +1,374 @@
+/* ── Navbar Component Styles (CSS Modules) ─────────────────── */
+
+/* ── Announcement Strip ───────────────────────────── */
+.navbar-announcement,
+.navbarAnnouncement {
+  background-color: var(--hero-ink, #0f172a);
+  color: var(--hero-text, #ffffff);
+}
+
+.navbar-announcement-container,
+.navbarAnnouncementContainer {
+  display: flex;
+  height: 2.25rem;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .navbar-announcement-container,
+  .navbarAnnouncementContainer {
+    padding-inline: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .navbar-announcement-container,
+  .navbarAnnouncementContainer {
+    padding-inline: 2.5rem;
+  }
+}
+
+.navbar-announcement-text,
+.navbarAnnouncementText {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--hero-muted, #94a3b8);
+}
+
+.navbar-announcement-links,
+.navbarAnnouncementLinks {
+  display: none;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--hero-muted, #94a3b8);
+}
+
+@media (min-width: 640px) {
+  .navbar-announcement-links,
+  .navbarAnnouncementLinks {
+    display: flex;
+  }
+}
+
+.navbar-announcement-center,
+.navbarAnnouncementCenter {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 460px;
+  height: 2.25rem;
+  overflow: hidden;
+  position: relative;
+  margin: 0 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .navbar-announcement-center,
+  .navbarAnnouncementCenter {
+    display: flex;
+  }
+}
+
+/* ── Main Header ─────────────────────────────────── */
+.navbar-header,
+.navbarHeader {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom-width: 1px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  transition: all 0.3s ease;
+}
+
+.navbar-header--scrolled,
+.navbarHeaderScrolled {
+  border-color: var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background-color: var(--glass-bg, rgba(255, 255, 255, 0.85));
+  box-shadow: 0 16px 40px -32px rgba(0, 0, 0, 0.45);
+}
+
+.navbar-header--transparent,
+.navbarHeaderTransparent {
+  border-color: transparent;
+  background-color: var(--glass-bg, rgba(255, 255, 255, 0.85));
+}
+
+.navbar-bar,
+.navbarBar {
+  display: flex;
+  height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ── Brand Logo ──────────────────────────────────── */
+.navbar-brand,
+.navbarBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.navbar-brand-title,
+.navbarBrandTitle {
+  display: block;
+  font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.navbar-brand-subtitle,
+.navbarBrandSubtitle {
+  margin-top: 5px;
+  display: none;
+  font-size: 8.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .navbar-brand-subtitle,
+  .navbarBrandSubtitle {
+    display: block;
+  }
+}
+
+/* ── Actions & Cart ──────────────────────────────── */
+.navbar-cart-btn,
+.navbarCartBtn {
+  margin-left: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--accent-cta);
+  padding: 0.5rem 0.625rem 0.5rem 0.875rem;
+  color: var(--accent-cta-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.navbar-cart-btn:hover,
+.navbarCartBtn:hover {
+  background-color: var(--accent-cta-hover);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-cart-badge,
+.navbarCartBadge {
+  display: flex;
+  height: 1.25rem;
+  min-width: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--accent-highlight);
+  padding: 0 0.25rem;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-contrast, #ffffff);
+}
+
+/* ── User Chip & Utility Docks ───────────────────── */
+.navbar-utility-dock,
+.navbarUtilityDock {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-inset), 0 6px 18px -12px rgba(27, 24, 20, 0.24);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.navbar-utility-dock:hover,
+.navbarUtilityDock:hover {
+  border-color: var(--border-strong);
+}
+
+.navbar-utility-btn,
+.navbarUtilityBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.navbar-utility-btn:hover,
+.navbarUtilityBtn:hover {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.navbar-utility-btn:active,
+.navbarUtilityBtn:active {
+  transform: scale(0.94);
+}
+
+.navbar-utility-btn--danger:hover,
+.navbarUtilityBtnDanger:hover {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.navbar-utility-sep,
+.navbarUtilitySep {
+  width: 1px;
+  height: 16px;
+  background-color: var(--border-subtle);
+  margin-inline: 1px;
+  flex-shrink: 0;
+}
+
+.navbar-action-divider,
+.navbarActionDivider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border-strong);
+  opacity: 0.45;
+  margin-inline: 2px;
+  flex-shrink: 0;
+}
+
+.navbar-auth-dock,
+.navbarAuthDock {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-inset), 0 6px 18px -12px rgba(27, 24, 20, 0.24);
+}
+
+.navbar-auth-login,
+.navbarAuthLogin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding-inline: 0.9rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.navbar-auth-login:hover,
+.navbarAuthLogin:hover {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.navbar-auth-signup,
+.navbarAuthSignup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding-inline: 1rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--accent-contrast, #1c1305);
+  background: linear-gradient(135deg, #f5b041 0%, var(--accent-highlight, #d97706) 100%);
+  box-shadow: 0 6px 14px -6px rgba(217, 119, 6, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.navbar-auth-signup:hover,
+.navbarAuthSignup:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 8px 18px -6px rgba(217, 119, 6, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.navbar-auth-signup:active,
+.navbarAuthSignup:active {
+  transform: scale(0.97);
+}
+
+.navbar-user-chip,
+.navbarUserChip {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  padding: 0.25rem 0.85rem 0.25rem 0.3rem;
+  box-shadow: var(--shadow-inset), 0 6px 18px -12px rgba(27, 24, 20, 0.2);
+}
+
+.navbar-user-avatar,
+.navbarUserAvatar {
+  display: flex;
+  height: 1.85rem;
+  width: 1.85rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-highlight);
+}
+
+/* ── Mobile Menu Drawer ─────────────────────────── */
+.navbar-mobile-drawer,
+.navbarMobileDrawer {
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+@media (min-width: 1024px) {
+  .navbar-mobile-drawer,
+  .navbarMobileDrawer {
+    display: none;
+  }
+}

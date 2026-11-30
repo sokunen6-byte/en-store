@@ -1,0 +1,125 @@
+/* ── Boutique Global Design System & Semantic Themes ──────────────────
+   Switching themes only requires changing the active data-theme or values here!
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Canvas & Surfaces */
+  --bg-canvas: #f7f4ef;
+  --bg-canvas-soft: #efe9e0;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f3efe8;
+  --bg-surface-muted: #faf8f4;
+  --bg-input: #f7f4ef;
+  --bg-input-focus: #ffffff;
+
+  /* Borders & Dividers */
+  --border-subtle: #e9e3d8;
+  --border-strong: #d6cbbb;
+  --border-focus: #1b1814;
+
+  /* Typography */
+  --text-primary: #1b1814;
+  --text-secondary: #4c453c;
+  --text-muted: #867d70;
+  --text-inverse: #ffffff;
+
+  /* Actions & Accents */
+  --accent-cta: #1b1814;
+  --accent-cta-hover: #342c24;
+  --accent-cta-text: #fdfbf7;
+  --accent-highlight: #d97706;
+  --accent-highlight-hover: #b45309;
+  --accent-contrast: #1c1305;
+  --accent-soft: rgba(217, 119, 6, 0.10);
+  --accent-soft-border: rgba(217, 119, 6, 0.26);
+
+  /* Status */
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.10);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+
+  /* Hero & Editorial Panels */
+  --hero-ink: #17120d;
+  --hero-ink-2: #2a1d10;
+  --hero-text: #faf5ec;
+  --hero-muted: #c8b9a4;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(233, 227, 216, 0.85);
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(27, 24, 20, 0.04), 0 14px 30px -20px rgba(27, 24, 20, 0.18);
+  --shadow-card-hover: 0 2px 4px rgba(27, 24, 20, 0.05), 0 26px 50px -24px rgba(27, 24, 20, 0.30);
+  --shadow-modal: 0 24px 70px -24px rgba(20, 16, 12, 0.38);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  /* Fonts */
+  --font-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* ── Marcelo Design X Luxury Dark ─────────────────────────────────────────── */
+[data-theme="marcelo"] {
+  color-scheme: dark;
+
+  /* Canvas & Surfaces */
+  --bg-canvas: #0b0908;
+  --bg-canvas-soft: #110e0c;
+  --bg-surface: #15120f;
+  --bg-surface-elevated: #1f1a15;
+  --bg-surface-muted: #191510;
+  --bg-input: #1c1712;
+  --bg-input-focus: #221c16;
+
+  /* Borders & Dividers */
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --border-focus: #f2a93b;
+
+  /* Typography */
+  --text-primary: #f7f2ea;
+  --text-secondary: #d6cdc0;
+  --text-muted: #9f9587;
+  --text-inverse: #0b0908;
+
+  /* Actions & Accents */
+  --accent-cta: #f2a93b;
+  --accent-cta-hover: #f6bc61;
+  --accent-cta-text: #1a1206;
+  --accent-highlight: #f2a93b;
+  --accent-highlight-hover: #f6bc61;
+  --accent-contrast: #1a1206;
+  --accent-soft: rgba(242, 169, 59, 0.12);
+  --accent-soft-border: rgba(242, 169, 59, 0.32);
+
+  /* Status */
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+
+  /* Hero & Editorial Panels */
+  --hero-ink: #120e0a;
+  --hero-ink-2: #251a0f;
+  --hero-text: #faf5ec;
+  --hero-muted: #b9ab97;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(11, 9, 8, 0.80);
+  --glass-border: rgba(255, 255, 255, 0.10);
+
+  /* Shadows */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 18px 40px -26px rgba(0, 0, 0, 0.85);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 60px -28px rgba(0, 0, 0, 0.95);
+  --shadow-modal: 0 30px 80px -24px rgba(0, 0, 0, 0.9);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  /* Fonts */
+  --font-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}

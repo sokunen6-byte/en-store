@@ -1,0 +1,18 @@
+:global {
+/* ── ContactUsPage Styles ────────────────────────────────────────── */
+.contact-page-wrap {
+  width: 100%;
+}
+
+.contact-info-card {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+}
+
+.pageRoot {
+  display: contents;
+}

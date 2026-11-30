@@ -1,0 +1,98 @@
+[
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Open source",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Programming",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Religion",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Narrative",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Games",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Manual",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Granger",
+    "slug": "Markman",
+    "description": "The best mm in MLBB.",
+    "active": true,
+    "products": [
+      1
+    ]
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Yi Sun-shin",
+    "slug": "8mn level 15.",
+    "description": "The best Finisher in MLBB.",
+    "active": true,
+    "products": [
+      1
+    ]
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "History",
+    "slug": "history",
+    "description": "A tag for historical items.",
+    "active": true,
+    "products": [
+      1
+    ]
+  }
+}
+]

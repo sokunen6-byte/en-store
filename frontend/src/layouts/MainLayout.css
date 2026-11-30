@@ -1,0 +1,14 @@
+/* ── MainLayout Styles ───────────────────────────────────────── */
+.main-layout {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background-color: transparent;
+  font-family: var(--font-body);
+  color: var(--text-primary);
+  transition: color 0.2s ease;
+}
+
+.main-layout__content {
+  flex: 1 1 0%;
+}

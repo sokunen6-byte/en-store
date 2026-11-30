@@ -1,0 +1,74 @@
+[
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Granger",
+    "slug": "granger",
+    "description": "The best mm in MLBB.",
+    "active": true,
+    "products": [
+      1
+    ]
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Open source",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Programming",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Religion",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Narrative",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Games",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+},
+{
+  "model": "main.producttag",
+  "fields": {
+    "name": "Manual",
+    "slug": "",
+    "description": "",
+    "active": true,
+    "products": []
+  }
+}
+]

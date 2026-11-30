@@ -1,0 +1,12 @@
+/* ── AuthShell Component Styles (CSS Modules) ───────────────── */
+.auth-shell-card,
+.authShellCard {
+  transition: box-shadow 0.2s ease;
+}
+
+.auth-brand-panel,
+.authBrandPanel {
+  position: relative;
+  background-color: var(--hero-ink);
+  color: var(--hero-text);
+}

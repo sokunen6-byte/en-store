@@ -1,0 +1,70 @@
+# ==============================================================================
+#  .gitignore — EnShop Full-Stack Django + React Project
+# ==============================================================================
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.so
+.Python
+*.egg-info/
+.installed.cfg
+*.egg
+myenv/
+venv/
+.venv/
+env/
+ENV/
+
+# Environment Variables (keep .env.example templates tracked)
+.env
+.env.*
+frontend/.env
+frontend/.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!frontend/.env.example
+!backend/.env.example
+
+# Django Databases, Static & Uploaded Media
+*.sqlite3
+*.db
+backend/db.sqlite3
+backend/staticfiles/
+backend/media/*
+!backend/media/.gitkeep
+
+# Node.js & Frontend Build Artifacts
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+frontend/build/
+.vite/
+*.log
+
+# Testing & Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# IDEs, Editors & Backups
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak
+
+# Operating System Junk
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Local Study Notes & Tutorials
+Local/

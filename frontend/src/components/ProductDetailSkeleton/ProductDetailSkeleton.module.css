@@ -1,0 +1,5 @@
+/* ── ProductDetailSkeleton Component Styles (CSS Modules) ─────── */
+.product-detail-skeleton-wrap,
+.productDetailSkeletonWrap {
+  width: 100%;
+}

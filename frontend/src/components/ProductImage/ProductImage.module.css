@@ -1,0 +1,17 @@
+/* ── ProductImage Component Styles (CSS Modules) ─────────────────── */
+.product-image-container,
+.productImageContainer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background-color: var(--bg-muted);
+}
+
+.product-image-placeholder,
+.productImagePlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--text-muted);
+}

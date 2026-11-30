@@ -1,0 +1,26 @@
+{
+  "nav": {
+    "home": "ទំព័រដើម",
+    "products": "ទំនិញទាំងអស់",
+    "aboutUs": "អំពីយើង",
+    "contactUs": "ទំនាក់ទំនង",
+    "cart": "កន្ត្រកទំនិញ",
+    "orders": "ការបញ្ជាទិញ",
+    "login": "ចូលគណនី",
+    "register": "ចុះឈ្មោះ",
+    "logout": "ចាកចេញ"
+  },
+  "actions": {
+    "addToCart": "+ បន្ថែម",
+    "view": "មើល",
+    "checkout": "បន្តទៅការទូទាត់",
+    "continueShopping": "បន្តការទិញទំនិញ",
+    "apply": "អនុវត្ត",
+    "submit": "ផ្ញើ"
+  },
+  "payment": {
+    "creditCard": "កាតឥណទាន / ឥណពន្ធ",
+    "bakong": "បាគង KHQR",
+    "cod": "ទូទាត់ពេលទំនិញមកដល់"
+  }
+}
