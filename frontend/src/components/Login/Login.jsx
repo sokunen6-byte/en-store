@@ -38,7 +38,7 @@ export default function Login() {
       subtitle="Pick up where you left off — your cart, orders and saved details are waiting."
       footer={
         <p className={styles["login-footer-text"]}>
-          New to EnShop?{" "}
+          New to EnStore?{" "}
           <Link
             to={`/register${location.search}`}
             className={styles["login-footer-link"]}

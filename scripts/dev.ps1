@@ -1,6 +1,6 @@
-﻿# EnShop - Launch Full-Stack Development Servers (PowerShell)
+﻿# EnStore - Launch Full-Stack Development Servers (PowerShell)
 Write-Host "====================================================" -ForegroundColor Cyan
-Write-Host "  Starting EnShop Full-Stack Development Servers" -ForegroundColor Cyan
+Write-Host "  Starting EnStore Full-Stack Development Servers" -ForegroundColor Cyan
 Write-Host "====================================================" -ForegroundColor Cyan
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

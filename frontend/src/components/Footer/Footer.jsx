@@ -41,7 +41,7 @@ export default function Footer() {
             <div className="max-w-xl">
               <span className="eyebrow text-(--accent-highlight)">
                 <Sparkles className="h-3.5 w-3.5" />
-                The EnShop edit
+                The EnStore edit
               </span>
               <h2 className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl">
                 Bring something lovely home.
@@ -70,7 +70,7 @@ export default function Footer() {
             <Link to="/" className="flex items-center gap-3">
               <BrandMark className="h-11 w-11 shrink-0" />
               <span className="font-heading text-[1.5rem] font-semibold tracking-[-0.03em] text-(--text-primary)">
-                En<span className="italic text-(--accent-highlight)">Shop</span>
+                En<span className="italic text-(--accent-highlight)">Store</span>
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-(--text-muted)">
@@ -162,7 +162,7 @@ export default function Footer() {
         {/* ── Bottom bar ───────────────────────────────── */}
         <div className={styles["footer-bottom-bar"]}>
           <p className="text-[11px] text-(--text-muted)">
-            &copy; {CURRENT_YEAR} EnShop. All rights reserved.
+            &copy; {CURRENT_YEAR} EnStore. All rights reserved.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-1.5">

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="frontend/public/logo/android-chrome-192x192.png" alt="EnShop Logo" width="110" />
+  <img src="frontend/public/logo/android-chrome-192x192.png" alt="EnStore Logo" width="110" />
 </p>
 
-# 🛍️ EnShop
+# 🛍️ EnStore
 
 > **Full-Stack Curated E-Commerce Platform**
 
@@ -200,7 +200,7 @@ sequenceDiagram
 ## 📂 Project Architecture & Directory Structure
 
 ```text
-Project/
+EnStore/
 ├── backend/                             # Django 5.2 + DRF REST API
 │   ├── config/                          # Project settings, root URLs, WSGI/ASGI
 │   ├── main/                            # Core e-commerce application
@@ -247,7 +247,7 @@ Project/
 
 ## 📋 Prerequisites
 
-Before running **EnShop** locally, ensure you have installed:
+Before running **EnStore** locally, ensure you have installed:
 
 1. **Git**: [Download Git](https://git-scm.com/)
 2. **Python** (3.12+): [Download Python](https://www.python.org/downloads/)
@@ -262,7 +262,7 @@ Before running **EnShop** locally, ensure you have installed:
 
 > [!IMPORTANT]
 > **Understanding Full-Stack Terminals**:
-> EnShop consists of **two independent applications** communicating over HTTP that must run simultaneously:
+> EnStore consists of **two independent applications** communicating over HTTP that must run simultaneously:
 > 1. **Backend (Django REST API)** $\longrightarrow$ Located in `backend/`
 > 2. **Frontend (React + Vite UI)** $\longrightarrow$ Located in `frontend/`
 >
@@ -294,8 +294,8 @@ This opens two terminal windows running the **Django API** (`http://127.0.0.1:80
 #### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/sokunen6-byte/shopping..git
-cd shopping.
+git clone https://github.com/sokunen6-byte/en-store.git
+cd en-store
 ```
 
 #### Step 2: Database Setup (PostgreSQL)
@@ -461,6 +461,6 @@ Explore the [`docs/`](docs) directory for detailed technical references:
 
 ## 📄 License & Academic Context
 
-EnShop is developed as a **Year 3 Semester 1 — Python II** full-stack web engineering project demonstrating decoupled REST API architecture with **Django REST Framework**, **PostgreSQL**, **JWT Authentication**, and **React 19 + Vite**.
-# shopping-web
-# en-store
+EnStore is developed as a **Year 3 Semester 1 — Python II** full-stack web engineering project demonstrating decoupled REST API architecture with **Django REST Framework**, **PostgreSQL**, **JWT Authentication**, and **React 19 + Vite**.
+
+

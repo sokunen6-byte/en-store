@@ -49,7 +49,7 @@ export default function AuthShell({
             <BrandMark className="h-11 w-11 shrink-0" />
             <span className="font-heading text-[1.5rem] font-semibold tracking-[-0.03em]">
               En
-              <span className="italic text-(--accent-highlight)">Shop</span>
+              <span className="italic text-(--accent-highlight)">Store</span>
             </span>
           </Link>
 
@@ -118,7 +118,7 @@ export default function AuthShell({
               <BrandMark className="h-10 w-10 shrink-0" />
               <span className="font-heading text-[1.4rem] font-semibold tracking-[-0.03em] text-(--text-primary)">
                 En
-                <span className="italic text-(--accent-highlight)">Shop</span>
+                <span className="italic text-(--accent-highlight)">Store</span>
               </span>
             </Link>
 

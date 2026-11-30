@@ -1,7 +1,7 @@
 @echo off
-title EnShop Dev Server Launcher
+title EnStore Dev Server Launcher
 echo ====================================================
-echo Starting EnShop Full-Stack Development Servers
+echo Starting EnStore Full-Stack Development Servers
 echo ====================================================
 
 set SCRIPT_DIR=%~dp0
@@ -17,10 +17,10 @@ if exist "%PROJECT_DIR%\.venv\Scripts\python.exe" (
 )
 
 echo [1/2] Starting Django REST Backend on http://127.0.0.1:8000 ...
-start "EnShop Backend (Django REST)" cmd /k "cd /d "%PROJECT_DIR%\backend" && "%PYTHON_EXE%" manage.py runserver 127.0.0.1:8000"
+start "EnStore Backend (Django REST)" cmd /k "cd /d "%PROJECT_DIR%\backend" && "%PYTHON_EXE%" manage.py runserver 127.0.0.1:8000"
 
 echo [2/2] Starting React + Vite Frontend on http://localhost:5173 ...
-start "EnShop Frontend (React Vite)" cmd /k "cd /d "%PROJECT_DIR%\frontend" && npm run dev"
+start "EnStore Frontend (React Vite)" cmd /k "cd /d "%PROJECT_DIR%\frontend" && npm run dev"
 
 echo.
 echo ====================================================

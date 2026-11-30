@@ -1,6 +1,6 @@
-# 📚 EnShop Documentation
+# 📚 EnStore Documentation
 
-Welcome to the central documentation hub for **EnShop**, a full-stack e-commerce platform built with **Django REST Framework**, **PostgreSQL**, and **React + Vite**.
+Welcome to the central documentation hub for **EnStore**, a full-stack e-commerce platform built with **Django REST Framework**, **PostgreSQL**, and **React + Vite**.
 
 ---
 

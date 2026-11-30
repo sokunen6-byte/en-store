@@ -1,5 +1,5 @@
 """
-URL configuration for ShopNow project.
+URL configuration for EnStore project.
 
 In this clean REST API architecture:
 - /       -> API health and overview status (JSON)
@@ -17,7 +17,7 @@ from django.http import JsonResponse
 def api_root_status(request):
     return JsonResponse(
         {
-            "service": "ShopNow Backend API",
+            "service": "EnStore Backend API",
             "status": "running",
             "version": "1.0.0",
             "documentation": "Connect via React frontend at http://localhost:5173",

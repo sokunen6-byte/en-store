@@ -27,7 +27,7 @@ export default function Register() {
     e.preventDefault();
     const res = await register(formData);
     if (res.success) {
-      toast.success("Account created", "Welcome to EnShop!");
+      toast.success("Account created", "Welcome to EnStore!");
       navigate(redirect);
     } else {
       toast.error(
@@ -39,7 +39,7 @@ export default function Register() {
 
   return (
     <AuthShell
-      eyebrow="Join EnShop"
+      eyebrow="Join EnStore"
       title="Create your account"
       subtitle="Save your basket, follow every order and check out faster next time."
       footer={

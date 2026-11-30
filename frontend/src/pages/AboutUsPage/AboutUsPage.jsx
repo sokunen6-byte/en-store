@@ -62,7 +62,7 @@ export default function AboutUsPage() {
               </span>
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-(--hero-muted) sm:text-base">
-              EnShop began with a simple idea: shopping online should feel
+              EnStore began with a simple idea: shopping online should feel
               considered, not chaotic. We bring together books, technology,
               fashion and home essentials that earn their place in your life.
             </p>
@@ -113,7 +113,7 @@ export default function AboutUsPage() {
       {/* Story */}
       <section className="mt-14 grid gap-10 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div>
-          <span className="eyebrow">Why EnShop</span>
+          <span className="eyebrow">Why EnStore</span>
           <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.03em] text-(--text-primary) sm:text-4xl">
             Fewer things, chosen better.
           </h2>

@@ -30,7 +30,7 @@ export default function CreditCardForm({ cardData, onChange }) {
             <div className="w-full h-full border border-amber-600/40 rounded-sm" />
           </div>
           <span className="text-xs font-black tracking-widest text-slate-300 uppercase">
-            EnShop Pay
+            EnStore Pay
           </span>
         </div>
 

@@ -116,7 +116,7 @@ export default function Navbar() {
           </p> 
           <div className={styles["navbar-announcement-center"]}>
             <CurvedLoop
-              marqueeText=" Welcome    to     EnShop   ✦   "
+              marqueeText=" Welcome    to     EnStore   ✦   "
               shape="arc"
               speed={2.6}
               curveAmount={-20}
@@ -166,7 +166,7 @@ export default function Navbar() {
               <span className="leading-none">
                 <span className={styles["navbar-brand-title"]}>
                   En
-                  <span className="italic text-(--accent-highlight)">Shop</span>
+                  <span className="italic text-(--accent-highlight)">Store</span>
                 </span>
                 <span className={styles["navbar-brand-subtitle"]}>
                   Curated everyday goods
@@ -385,7 +385,7 @@ export default function Navbar() {
                 { to: "/", label: "Home", icon: Home },
                 { to: "/products", label: "Products", icon: ShoppingBag },
                 { to: "/payment", label: "Payment", icon: CreditCard },
-                { to: "/about-us", label: "About EnShop", icon: Info },
+                { to: "/about-us", label: "About EnStore", icon: Info },
                 { to: "/contact-us", label: "Contact us", icon: Mail },
               ].map((link) => {
                 const Icon = link.icon;
