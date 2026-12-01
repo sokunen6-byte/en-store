@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 import logging
 from . import exceptions
@@ -250,6 +251,35 @@ class HeroFeaturedProduct(models.Model):
 
     def __str__(self):
         return f"Hero #{self.order} — {self.product.name}"
+
+
+class LandingFeaturedProduct(models.Model):
+    """Admin-selected products shown on the homepage landing grid (max 12)."""
+    MAX_ITEMS = 12
+
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="landing_featured_entries"
+    )
+    order = models.PositiveIntegerField(
+        default=0, help_text="Display order (lower = shown first)"
+    )
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "Product in Landing page"
+        verbose_name_plural = "Products in Landing page"
+
+    def clean(self):
+        qs = LandingFeaturedProduct.objects.all()
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        if qs.count() >= self.MAX_ITEMS:
+            raise ValidationError(
+                f"Maximum {self.MAX_ITEMS} products allowed in Products in Landing page."
+            )
+
+    def __str__(self):
+        return f"#{self.order} — {self.product.name}"
 
 
 class OrderLine(models.Model):

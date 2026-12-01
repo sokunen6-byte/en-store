@@ -71,7 +71,7 @@ class ProductSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
-    images = ProductImageSerializer(source="productimage_set", many=True, read_only=True)
+    images = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Product
@@ -88,6 +88,10 @@ class ProductSerializer(serializers.ModelSerializer):
             "tag_ids",
             "images",
         )
+
+    def get_images(self, obj):
+        imgs = sorted(obj.productimage_set.all(), key=lambda item: item.id)
+        return ProductImageSerializer(imgs, many=True, context=self.context).data
 
 
 # ── Gallery & Hero Serializers ────────────────────────────────

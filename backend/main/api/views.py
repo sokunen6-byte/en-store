@@ -1,5 +1,6 @@
 from datetime import timedelta
 from rest_framework import generics, viewsets, status, permissions
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -8,6 +9,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from main import models
+from main.search_tree import build_product_tree
 from . import serializers
 
 User = get_user_model()
@@ -53,9 +55,14 @@ class ProductTagViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.ProductTagSerializer
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "suggest"]:
             return [permissions.AllowAny()]
         return [permissions.IsAdminUser()]
+
+    @action(detail=False, methods=["get"], url_path="suggest")
+    def suggest(self, request):
+        query = request.query_params.get("q", "")
+        return Response(build_product_tree(query, request=request, limit=16))
 
 
 # ── Product Views ─────────────────────────────────────────────
@@ -64,9 +71,14 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = serializers.ProductSerializer
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "suggest"]:
             return [permissions.AllowAny()]
         return [permissions.IsAdminUser()]
+
+    @action(detail=False, methods=["get"], url_path="suggest")
+    def suggest(self, request):
+        query = request.query_params.get("q", "")
+        return Response(build_product_tree(query, request=request, limit=16))
 
     def get_queryset(self):
         qs = models.Product.objects.active().prefetch_related(
@@ -135,6 +147,38 @@ class GalleryView(generics.ListAPIView):
             models.Product.objects.active().prefetch_related(
                 "tags", "productimage_set"
             ).filter(productimage__isnull=False).distinct().order_by("name")
+        )
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True, context={"request": request})
+        return Response(serializer.data)
+
+
+class LandingFeaturedView(generics.ListAPIView):
+    """Returns up to 12 curated products for the homepage landing grid.
+    Falls back to the first 12 active products when none are pinned."""
+    permission_classes = [permissions.AllowAny]
+    serializer_class = serializers.ProductSerializer
+
+    def get_queryset(self):
+        pinned = models.LandingFeaturedProduct.objects.select_related(
+            "product"
+        ).prefetch_related(
+            "product__tags", "product__productimage_set"
+        ).order_by("order", "id")
+
+        if pinned.exists():
+            return [
+                entry.product
+                for entry in pinned
+                if entry.product.active
+            ][: models.LandingFeaturedProduct.MAX_ITEMS]
+
+        return list(
+            models.Product.objects.active().prefetch_related(
+                "tags", "productimage_set"
+            ).order_by("name")[: models.LandingFeaturedProduct.MAX_ITEMS]
         )
 
     def list(self, request, *args, **kwargs):

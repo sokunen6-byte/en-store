@@ -47,6 +47,7 @@ const TRUST_ITEMS = [
 export default function HomePage() {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
+  const [landingProducts, setLandingProducts] = useState([]);
   const [galleryProducts, setGalleryProducts] = useState([]);
   const [heroProducts, setHeroProducts] = useState([]);
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
@@ -69,13 +70,15 @@ export default function HomePage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [prodRes, tagRes, galleryRes, heroRes] = await Promise.all([
+        const [prodRes, landingRes, tagRes, galleryRes, heroRes] = await Promise.all([
           api.get("/products/"),
+          api.get("/landing-products/"),
           api.get("/tags/"),
           api.get("/gallery/"),
           api.get("/hero-products/"),
         ]);
         setProducts(prodRes.data);
+        setLandingProducts((landingRes.data || []).slice(0, 12));
         setTags(tagRes.data);
         setGalleryProducts(galleryRes.data);
         setHeroProducts(heroRes.data);
@@ -119,10 +122,11 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, [heroPaused, heroDisplayItems.length]);
 
-  const filteredProducts =
+  const filteredProducts = (
     selectedTag === "all"
-      ? products
-      : products.filter((p) => p.tags?.some((t) => t.slug === selectedTag));
+      ? landingProducts
+      : landingProducts.filter((p) => p.tags?.some((t) => t.slug === selectedTag))
+  ).slice(0, 12);
 
   // Build gallery items from the pinned /api/gallery/ list
   const galleryItems = galleryProducts
@@ -453,11 +457,27 @@ export default function HomePage() {
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
-          <div className="product-grid">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="product-grid">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+
+            <div className="mt-10 flex justify-center">
+              <Link
+                to={
+                  selectedTag !== "all"
+                    ? `/products?tag=${encodeURIComponent(selectedTag)}`
+                    : "/products"
+                }
+                className="btn btn-primary group"
+              >
+                <span>View more Product</span>
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+            </div>
+          </>
         ) : (
           <div className="empty-state">
             <span className="empty-icon">

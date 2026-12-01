@@ -1,0 +1,201 @@
+.viewerRoot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+
+:global([data-theme="marcelo"]) .viewerRoot {
+  background: #f6f4f0;
+}
+
+.cursorGrab {
+  cursor: grab;
+}
+
+.cursorGrabbing {
+  cursor: grabbing;
+}
+
+.cursorZoomed {
+  cursor: zoom-out;
+}
+
+.stageViewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 2.35rem 1.5rem 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.frameImg {
+  position: absolute;
+  inset: 2.35rem 1.5rem 3.5rem;
+  width: calc(100% - 3rem);
+  height: calc(100% - 5.85rem);
+  object-fit: contain;
+  pointer-events: none;
+  transition: transform 0.2s ease-out;
+  will-change: opacity, transform;
+}
+
+.frameImgActive {
+  opacity: 1;
+  z-index: 2;
+}
+
+.frameImgHidden {
+  opacity: 0;
+  z-index: 1;
+}
+
+.anglePill {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(27, 24, 20, 0.1);
+  color: #3f3830;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 12px -6px rgba(27, 24, 20, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.angleDivider {
+  width: 1px;
+  height: 0.65rem;
+  background: rgba(27, 24, 20, 0.16);
+}
+
+.hintPill {
+  position: absolute;
+  bottom: 3.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(27, 24, 20, 0.1);
+  color: #6b6257;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 12px -6px rgba(27, 24, 20, 0.14);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  white-space: nowrap;
+}
+
+.hintPillHidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px);
+}
+
+.controlsDock {
+  position: absolute;
+  bottom: 0.85rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.26rem;
+  border-radius: 9999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 28px -10px rgba(15, 12, 8, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.spinBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  height: 1.7rem;
+  padding-inline: 0.7rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--accent-cta);
+  color: var(--accent-cta-text);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background-color 0.18s ease;
+}
+
+.spinBtn:hover {
+  background: var(--accent-cta-hover);
+}
+
+.spinBtn:active {
+  transform: scale(0.96);
+}
+
+.spinBtnActive {
+  background: var(--accent-highlight);
+  color: var(--accent-contrast);
+}
+
+.spinBtnActive:hover {
+  background: var(--accent-highlight-hover);
+}
+
+.divider {
+  width: 1px;
+  height: 1.05rem;
+  background: var(--border-subtle);
+  margin-inline: 0.1rem;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.7rem;
+  width: 1.7rem;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.iconBtn:hover {
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.iconBtnActive {
+  background: var(--accent-soft);
+  color: var(--accent-highlight);
+}

@@ -36,9 +36,11 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     background-image:
       radial-gradient(900px 460px at 8% -8%, var(--accent-soft), transparent 62%),

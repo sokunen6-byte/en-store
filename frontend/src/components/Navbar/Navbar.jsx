@@ -22,6 +22,7 @@ import { THEMES, getStoredTheme, applyTheme } from "../../styles/tokens";
 import BrandMark from "../BrandMark/BrandMark";
 import GooeyNav from "../GooeyNav/GooeyNav";
 import CurvedLoop from "../CurvedLoop/CurvedLoop";
+import SearchSuggestTree from "../SearchSuggestTree/SearchSuggestTree";
 import styles from "./Navbar.module.css";
 
 const NAV_LINKS = [
@@ -38,6 +39,8 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentTheme, setCurrentTheme] = useState(getStoredTheme());
   const [scrolled, setScrolled] = useState(false);
 
@@ -45,6 +48,7 @@ export default function Navbar() {
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
     setMobileMenuOpen(false);
+    setSearchOpen(false);
   }
 
   useEffect(() => {
@@ -53,13 +57,23 @@ export default function Navbar() {
 
     const handleThemeChange = (e) => setCurrentTheme(e.detail);
     const handleScroll = () => setScrolled(window.scrollY > 8);
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+      }
+    };
 
     handleScroll();
     window.addEventListener("boutique_theme_change", handleThemeChange);
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("boutique_theme_change", handleThemeChange);
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [fetchProfile, fetchCart]);
 
@@ -200,14 +214,15 @@ export default function Navbar() {
             {/* Desktop actions */}
             <div className="hidden items-center gap-2.5 lg:flex">
               <div className={styles["navbar-utility-dock"]}>
-                <Link
-                  to="/products"
-                  title="Search the collection"
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  title="Search the collection (Ctrl+K)"
                   aria-label="Search the collection"
                   className={`group ${styles["navbar-utility-btn"]}`}
                 >
                   <Search className="h-[16px] w-[16px] transition-transform duration-200 group-hover:scale-110" />
-                </Link>
+                </button>
 
                 <span className={styles["navbar-utility-sep"]} aria-hidden="true" />
 
@@ -316,6 +331,17 @@ export default function Navbar() {
             {/* Mobile actions */}
             <div className="flex items-center gap-2 lg:hidden">
               <div className={styles["navbar-utility-dock"]}>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Search the collection"
+                  className={styles["navbar-utility-btn"]}
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+
+                <span className={styles["navbar-utility-sep"]} aria-hidden="true" />
+
                 <button
                   type="button"
                   onClick={cycleTheme}
@@ -439,6 +465,77 @@ export default function Navbar() {
           </div>
         )}
       </header>
+
+      {/* Global Search Tree Modal */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-16 backdrop-blur-sm sm:pt-24"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl overflow-hidden rounded-[1.4rem] border border-(--border-subtle) bg-(--bg-surface) shadow-(--shadow-modal)"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = searchQuery.trim();
+                setSearchOpen(false);
+                navigate(q ? `/products?search=${encodeURIComponent(q)}` : "/products");
+              }}
+              className="flex items-center gap-2.5 border-b border-(--border-subtle) px-4 py-3"
+            >
+              <Search className="h-4.5 w-4.5 shrink-0 text-(--accent-highlight)" />
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Type to search categories & products…"
+                className="w-full bg-transparent text-sm font-medium text-(--text-primary) placeholder:text-(--text-muted) focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-(--text-muted) hover:bg-(--bg-surface-elevated) hover:text-(--text-primary)"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="rounded-md border border-(--border-subtle) bg-(--bg-surface-muted) px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-(--text-muted)"
+              >
+                Esc
+              </button>
+            </form>
+
+            <SearchSuggestTree
+              query={searchQuery}
+              open={searchOpen}
+              onSelectCategory={(cat) => {
+                setSearchOpen(false);
+                navigate(
+                  cat?.slug && cat.slug !== "all"
+                    ? `/products?tag=${encodeURIComponent(cat.slug)}`
+                    : "/products"
+                );
+              }}
+              onSelectProduct={(prod) => {
+                setSearchOpen(false);
+                navigate(`/products/${prod.id}`);
+              }}
+              onViewAll={(q) => {
+                setSearchOpen(false);
+                navigate(`/products?search=${encodeURIComponent(q)}`);
+              }}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }

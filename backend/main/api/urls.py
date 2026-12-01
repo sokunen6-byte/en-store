@@ -29,6 +29,9 @@ urlpatterns = [
     # Homepage Gallery (pinned products)
     path("gallery/", views.GalleryView.as_view(), name="api_gallery"),
 
+    # Homepage Landing Products (max 12 curated products)
+    path("landing-products/", views.LandingFeaturedView.as_view(), name="api_landing_products"),
+
     # Homepage Hero Featured Products (2 animated cards)
     path("hero-products/", views.HeroFeaturedView.as_view(), name="api_hero_products"),
 
