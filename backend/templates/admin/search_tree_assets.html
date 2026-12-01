@@ -1,0 +1,629 @@
+<style>
+.enstore-admin-search-wrap {
+  position: relative;
+  display: inline-block;
+  flex: 1 1 auto;
+  max-width: 440px;
+}
+
+.enstore-admin-search-wrap input#searchbar {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.enstore-admin-tree {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(520px, 90vw);
+  max-height: 420px;
+  overflow-y: auto;
+  z-index: 999;
+  background: var(--body-bg, #ffffff);
+  color: var(--body-fg, #1f2937);
+  border: 1px solid var(--hairline-color, #d1d5db);
+  border-radius: 10px;
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.25);
+  padding: 6px;
+  font-size: 12.5px;
+}
+
+.enstore-admin-tree[hidden] {
+  display: none;
+}
+
+.enstore-tree-section {
+  padding: 4px 0;
+}
+
+.enstore-tree-section + .enstore-tree-section {
+  border-top: 1px solid var(--hairline-color, #e5e7eb);
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.enstore-tree-branch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--body-quiet-color, #6b7280);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.enstore-tree-branch:hover {
+  background: var(--darkened-bg, rgba(148, 163, 184, 0.12));
+  color: var(--body-fg, #111827);
+}
+
+.enstore-tree-children {
+  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 1.5px solid var(--hairline-color, #d1d5db);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.enstore-tree-leaf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  text-decoration: none;
+  color: var(--body-fg, #1f2937);
+  transition: background-color 0.12s ease;
+}
+
+.enstore-tree-leaf::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  width: 8px;
+  height: 1.5px;
+  background: var(--hairline-color, #d1d5db);
+}
+
+.enstore-tree-leaf:hover,
+.enstore-tree-leaf.is-active {
+  background: var(--darkened-bg, rgba(37, 99, 235, 0.1));
+}
+
+.enstore-tree-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--hairline-color, #e5e7eb);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.enstore-tree-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.enstore-tree-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enstore-tree-title mark {
+  background: rgba(245, 158, 11, 0.28);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.enstore-tree-meta {
+  font-size: 11px;
+  color: var(--body-quiet-color, #6b7280);
+}
+
+.enstore-tree-action {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--link-fg, #2563eb);
+  flex-shrink: 0;
+}
+
+.enstore-tree-empty {
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--body-quiet-color, #6b7280);
+}
+
+/* ── Fixed/Sticky Top Django Header & Breadcrumbs ─────────────── */
+html,
+body {
+  height: auto !important;
+  min-height: 100%;
+}
+
+#container {
+  height: auto !important;
+  min-height: 100vh;
+}
+
+#container > #header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+}
+
+#container > nav[aria-label] {
+  position: sticky;
+  top: var(--enstore-header-h, 52px);
+  z-index: 55;
+}
+
+#nav-sidebar.sticky {
+  position: sticky;
+  top: var(--enstore-chrome-h, 88px);
+  max-height: calc(100vh - var(--enstore-chrome-h, 88px));
+  align-self: flex-start;
+}
+
+.toggle-nav-sidebar {
+  position: sticky;
+  top: var(--enstore-chrome-h, 88px);
+  height: calc(100vh - var(--enstore-chrome-h, 88px));
+  align-self: flex-start;
+}
+
+/* ── Sticky Changelist Layout & Update Button ────────────────── */
+body.change-list .enstore-sticky-top {
+  position: sticky;
+  top: var(--enstore-chrome-h, 88px);
+  z-index: 40;
+  background: var(--body-bg, #ffffff);
+  padding-top: 10px;
+  padding-bottom: 8px;
+}
+
+body.change-list .enstore-sticky-top h1 {
+  margin: 0 0 10px 0;
+}
+
+body.change-list .enstore-sticky-top #toolbar {
+  margin-bottom: 0;
+}
+
+body.change-list #changelist-form .actions {
+  position: sticky;
+  top: calc(var(--enstore-chrome-h, 88px) + var(--enstore-sticky-top-h, 102px));
+  z-index: 35;
+  background: var(--body-bg, #ffffff);
+  border-bottom: 1px solid var(--hairline-color, #e5e7eb);
+  padding-top: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  body.change-list #changelist-form .results {
+    overflow-x: clip;
+  }
+
+  body.change-list #result_list thead th {
+    position: sticky;
+    top: calc(var(--enstore-chrome-h, 88px) + var(--enstore-sticky-top-h, 102px) + var(--enstore-actions-h, 44px));
+    z-index: 30;
+    background: var(--darkened-bg, #f8fafc);
+    box-shadow: 0 1px 0 var(--hairline-color, #e5e7eb);
+  }
+}
+
+body.change-list .enstore-right-rail {
+  order: 2;
+  flex: 0 0 245px;
+  margin-left: 24px;
+  position: sticky;
+  top: calc(var(--enstore-chrome-h, 88px) + 12px);
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 25;
+}
+
+body.change-list .enstore-right-rail .object-tools {
+  order: 0;
+  float: none;
+  position: static;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body.change-list .enstore-right-rail #changelist-filter {
+  order: 1;
+  margin: 0;
+  flex: none;
+  width: 100%;
+  max-height: calc(100vh - var(--enstore-chrome-h, 88px) - 150px);
+  overflow-y: auto;
+  border-radius: 6px;
+}
+
+.enstore-sticky-update-btn {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.55);
+  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.enstore-sticky-update-btn:hover {
+  background: #1d4ed8;
+}
+
+.enstore-sticky-update-btn:active {
+  transform: scale(0.985);
+}
+
+.enstore-sticky-update-btn.is-dirty {
+  background: #d97706;
+  border-color: #b45309;
+  box-shadow: 0 8px 20px -6px rgba(217, 119, 6, 0.6);
+}
+
+.enstore-sticky-update-btn.is-dirty:hover {
+  background: #b45309;
+}
+
+@media (max-width: 767px) {
+  body.change-list .enstore-right-rail {
+    position: static;
+    flex: 1 1 auto;
+    width: 100%;
+    margin-left: 0;
+    margin-top: 16px;
+  }
+}
+</style>
+
+<script>
+(function () {
+  "use strict";
+
+  function escapeHtml(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function highlightMatch(text, query) {
+    const safe = escapeHtml(text);
+    const q = (query || "").trim();
+    if (!q) return safe;
+    const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp("(" + escapedQ + ")", "gi"), "<mark>$1</mark>");
+  }
+
+  function detectModelName() {
+    const match = window.location.pathname.match(/\/admin\/main\/([^/]+)\//);
+    return match ? match[1] : "";
+  }
+
+  function filterVisibleRows(query) {
+    const rows = document.querySelectorAll("#result_list tbody tr");
+    if (!rows.length) return;
+    const q = (query || "").trim().toLowerCase();
+    rows.forEach((row) => {
+      if (!q) {
+        row.style.display = "";
+        return;
+      }
+      const text = (row.textContent || "").toLowerCase();
+      row.style.display = text.includes(q) ? "" : "none";
+    });
+  }
+
+  function initAdminSearchTree() {
+    const searchInput = document.getElementById("searchbar");
+    const searchForm = document.getElementById("changelist-search");
+    if (!searchInput || !searchForm) return;
+
+    searchInput.setAttribute("autocomplete", "off");
+    searchInput.setAttribute("spellcheck", "false");
+    searchInput.setAttribute("autocorrect", "off");
+    if (!searchInput.placeholder) {
+      searchInput.placeholder = "Type to suggest & filter (tree)…";
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "enstore-admin-search-wrap";
+    searchInput.parentNode.insertBefore(wrap, searchInput);
+    wrap.appendChild(searchInput);
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "enstore-admin-tree";
+    dropdown.hidden = true;
+    wrap.appendChild(dropdown);
+
+    const modelName = detectModelName();
+    let debounceTimer = null;
+    let activeIdx = -1;
+    let currentSeq = 0;
+
+    function getLeaves() {
+      return Array.from(dropdown.querySelectorAll(".enstore-tree-leaf"));
+    }
+
+    function setActiveLeaf(nextIdx) {
+      const leaves = getLeaves();
+      leaves.forEach((el) => el.classList.remove("is-active"));
+      if (nextIdx >= 0 && nextIdx < leaves.length) {
+        activeIdx = nextIdx;
+        leaves[nextIdx].classList.add("is-active");
+        leaves[nextIdx].scrollIntoView({ block: "nearest" });
+      } else {
+        activeIdx = -1;
+      }
+    }
+
+    function renderTree(data) {
+      const q = data.query || "";
+      const sections = [];
+
+      if (data.page_matches && data.page_matches.length) {
+        const itemsHtml = data.page_matches
+          .map((item) => {
+            const thumb = item.thumbnail_url
+              ? `<img class="enstore-tree-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="">`
+              : "";
+            return (
+              `<a class="enstore-tree-leaf" href="${escapeHtml(item.url)}">` +
+              thumb +
+              `<span class="enstore-tree-main">` +
+              `<span class="enstore-tree-title">${highlightMatch(item.label, q)}</span>` +
+              `<span class="enstore-tree-meta">${escapeHtml(item.meta)}</span>` +
+              `</span>` +
+              `<span class="enstore-tree-action">Edit →</span>` +
+              `</a>`
+            );
+          })
+          .join("");
+        sections.push(
+          `<div class="enstore-tree-section">` +
+            `<div class="enstore-tree-branch"><span>${escapeHtml(data.page_label)} (${data.page_matches.length})</span></div>` +
+            `<div class="enstore-tree-children">${itemsHtml}</div>` +
+            `</div>`
+        );
+      }
+
+      if (data.tree && data.tree.length) {
+        const treeHtml = data.tree
+          .map((group) => {
+            const catName = group.category ? group.category.name : "Products";
+            const prodsHtml = (group.products || [])
+              .map((p) => {
+                const targetUrl = modelName === "productimage" ? p.images_url : p.admin_url;
+                const thumb = p.thumbnail_url
+                  ? `<img class="enstore-tree-thumb" src="${escapeHtml(p.thumbnail_url)}" alt="">`
+                  : "";
+                return (
+                  `<a class="enstore-tree-leaf" href="${escapeHtml(targetUrl)}">` +
+                  thumb +
+                  `<span class="enstore-tree-main">` +
+                  `<span class="enstore-tree-title">${highlightMatch(p.name, q)}</span>` +
+                  `<span class="enstore-tree-meta">$${escapeHtml(p.price)} · ${p.image_count} ${p.image_count === 1 ? "photo" : "photos"}</span>` +
+                  `</span>` +
+                  `<span class="enstore-tree-action">${modelName === "productimage" ? "Filter →" : "Open →"}</span>` +
+                  `</a>`
+                );
+              })
+              .join("");
+
+            return (
+              `<div class="enstore-tree-section">` +
+              `<div class="enstore-tree-branch"><span>📁 ${highlightMatch(catName, q)} (${group.products.length})</span></div>` +
+              `<div class="enstore-tree-children">${prodsHtml}</div>` +
+              `</div>`
+            );
+          })
+          .join("");
+        sections.push(treeHtml);
+      }
+
+      if (!sections.length) {
+        dropdown.innerHTML = `<div class="enstore-tree-empty">No matching suggestions for "${escapeHtml(q)}"</div>`;
+      } else {
+        dropdown.innerHTML = sections.join("");
+      }
+      activeIdx = -1;
+      dropdown.hidden = false;
+    }
+
+    async function fetchSuggestions(q) {
+      const seq = ++currentSeq;
+      try {
+        const url =
+          "/admin/search-tree/?q=" +
+          encodeURIComponent(q) +
+          "&model=" +
+          encodeURIComponent(modelName);
+        const res = await fetch(url, { credentials: "same-origin" });
+        if (!res.ok || seq !== currentSeq) return;
+        const data = await res.json();
+        if (seq !== currentSeq) return;
+        renderTree(data);
+      } catch {
+        dropdown.hidden = true;
+      }
+    }
+
+    searchInput.addEventListener("input", () => {
+      const val = searchInput.value;
+      filterVisibleRows(val);
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchSuggestions(val);
+      }, 130);
+    });
+
+    searchInput.addEventListener("focus", () => {
+      fetchSuggestions(searchInput.value);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      const leaves = getLeaves();
+      if (e.key === "ArrowDown" && !dropdown.hidden && leaves.length) {
+        e.preventDefault();
+        setActiveLeaf((activeIdx + 1) % leaves.length);
+      } else if (e.key === "ArrowUp" && !dropdown.hidden && leaves.length) {
+        e.preventDefault();
+        setActiveLeaf((activeIdx - 1 + leaves.length) % leaves.length);
+      } else if (e.key === "Enter" && activeIdx >= 0 && leaves[activeIdx]) {
+        e.preventDefault();
+        leaves[activeIdx].click();
+      } else if (e.key === "Escape") {
+        dropdown.hidden = true;
+        activeIdx = -1;
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target)) {
+        dropdown.hidden = true;
+        activeIdx = -1;
+      }
+    });
+  }
+
+  function initStickyChrome() {
+    const headerEl = document.getElementById("header");
+    const breadcrumbsNav = document.querySelector("#container > nav[aria-label]");
+    const syncChrome = () => {
+      const headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
+      const breadH = breadcrumbsNav ? breadcrumbsNav.getBoundingClientRect().height : 0;
+      document.documentElement.style.setProperty("--enstore-header-h", `${headerH}px`);
+      document.documentElement.style.setProperty("--enstore-chrome-h", `${headerH + breadH}px`);
+    };
+    syncChrome();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(syncChrome);
+      if (headerEl) ro.observe(headerEl);
+      if (breadcrumbsNav) ro.observe(breadcrumbsNav);
+    }
+    window.addEventListener("resize", syncChrome);
+  }
+
+  function initStickyChangelist() {
+    if (!document.body.classList.contains("change-list")) return;
+
+    const changelist = document.getElementById("changelist");
+    const formContainer = changelist?.querySelector(".changelist-form-container");
+    const changelistForm = document.getElementById("changelist-form");
+    if (!changelist || !formContainer || !changelistForm) return;
+
+    // 1. Sticky top header wrapping title + search bar above actions
+    const titleEl = document.querySelector("#content > h1");
+    const toolbarEl = document.getElementById("toolbar");
+    if (titleEl || toolbarEl) {
+      const stickyTop = document.createElement("div");
+      stickyTop.className = "enstore-sticky-top";
+      formContainer.insertBefore(stickyTop, formContainer.firstChild);
+      if (titleEl) stickyTop.appendChild(titleEl);
+      if (toolbarEl) stickyTop.appendChild(toolbarEl);
+
+      const syncOffsets = () => {
+        const topH = stickyTop.getBoundingClientRect().height || 96;
+        const actionsEl = changelistForm.querySelector(".actions");
+        const actionsH = actionsEl ? actionsEl.getBoundingClientRect().height : 0;
+        changelist.style.setProperty("--enstore-sticky-top-h", `${topH}px`);
+        changelist.style.setProperty("--enstore-actions-h", `${actionsH}px`);
+      };
+      syncOffsets();
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(syncOffsets);
+        ro.observe(stickyTop);
+        const actionsEl = changelistForm.querySelector(".actions");
+        if (actionsEl) ro.observe(actionsEl);
+      }
+      window.addEventListener("resize", syncOffsets);
+    }
+
+    // 2. Sticky right rail holding ADD button, Filter sidebar, and Update button
+    const objectTools = document.querySelector("#content-main > .object-tools");
+    const filterEl = document.getElementById("changelist-filter");
+    const nativeSave = changelistForm.querySelector('input[name="_save"]');
+
+    if (filterEl || nativeSave) {
+      const rail = document.createElement("aside");
+      rail.className = "enstore-right-rail";
+      if (objectTools) rail.appendChild(objectTools);
+      if (filterEl) rail.appendChild(filterEl);
+
+      if (nativeSave) {
+        const updateBtn = document.createElement("button");
+        updateBtn.type = "button";
+        updateBtn.className = "enstore-sticky-update-btn";
+        updateBtn.textContent = "Update";
+        updateBtn.addEventListener("click", () => {
+          nativeSave.click();
+        });
+        rail.appendChild(updateBtn);
+
+        const dirtySet = new Set();
+        const resultTable = document.getElementById("result_list");
+        if (resultTable) {
+          resultTable.addEventListener("change", (e) => {
+            const target = e.target;
+            if (!target || target.name === "_selected_action" || target.id === "action-toggle") return;
+            if (target.name) dirtySet.add(target.name);
+            const count = dirtySet.size;
+            updateBtn.classList.toggle("is-dirty", count > 0);
+            updateBtn.textContent = count > 0 ? `Update (${count} changed)` : "Update";
+          });
+        }
+      }
+
+      changelist.appendChild(rail);
+    }
+  }
+
+  function boot() {
+    initStickyChrome();
+    initStickyChangelist();
+    initAdminSearchTree();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>

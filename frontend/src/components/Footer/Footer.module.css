@@ -1,7 +1,7 @@
 /* ── Footer Component Styles (CSS Modules) ─────────────────── */
 .footer-root,
 .footerRoot {
-  margin-top: 6rem;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
   border-top: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
 }

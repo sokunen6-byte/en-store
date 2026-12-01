@@ -18,7 +18,9 @@ import { useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
 import ProductDetailSkeleton from "../../components/ProductDetailSkeleton/ProductDetailSkeleton";
+import ProductCard from "../../components/ProductCard/ProductCard";
 import ProductImage from "../../components/ProductImage/ProductImage";
+import ProductTurntableViewer from "../../components/ProductTurntableViewer/ProductTurntableViewer";
 import styles from "./ProductDetailPage.module.css";
 const _pageRoot = styles.pageRoot;
 
@@ -34,6 +36,7 @@ export default function ProductDetailPage() {
   const { addToCart } = useCartStore();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -41,18 +44,46 @@ export default function ProductDetailPage() {
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
     async function fetchProduct() {
+      setLoading(true);
       try {
         const res = await api.get(`/products/${id}/`);
-        setProduct(res.data);
+        if (cancelled) return;
+        const current = res.data;
+        setProduct(current);
         setActiveIndex(0);
+        setQuantity(1);
+
+        const tagSlug = current?.tags?.[0]?.slug;
+        const relRes = await api.get("/products/", {
+          params: tagSlug ? { tag: tagSlug } : {},
+        });
+        if (cancelled) return;
+        let candidates = (relRes.data || []).filter((p) => p.id !== current.id);
+        if (candidates.length < 4 && tagSlug) {
+          const allRes = await api.get("/products/");
+          if (cancelled) return;
+          const seen = new Set([current.id, ...candidates.map((p) => p.id)]);
+          for (const item of allRes.data || []) {
+            if (!seen.has(item.id)) {
+              candidates.push(item);
+              seen.add(item.id);
+            }
+          }
+        }
+        setRelatedProducts(candidates.slice(0, 4));
       } catch (err) {
         console.error("Failed to load product detail:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchProduct();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const handleAddToCart = async () => {
@@ -105,13 +136,14 @@ export default function ProductDetailPage() {
   }
 
   const primaryTag = product.tags?.[0];
+  const hasMultipleAngles = (product.images?.length || 0) > 1;
   const activeImage =
     product.images?.[activeIndex] || product.images?.[0] || null;
 
   return (
-    <div className="container-page py-8 transition-colors duration-200 sm:py-10">
+    <div className="container-page py-4 transition-colors duration-200 sm:py-6">
       {/* Breadcrumb */}
-      <nav className="mb-7 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold text-(--text-muted)">
+      <nav className="mb-4 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="shrink-0 transition-colors hover:text-(--accent-highlight)">
           Home
         </Link>
@@ -126,83 +158,108 @@ export default function ProductDetailPage() {
         <span className="truncate text-(--text-secondary)">{product.name}</span>
       </nav>
 
-      <div className="grid items-start gap-10 lg:grid-cols-[1.06fr_0.94fr] lg:gap-14">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
         {/* ── Gallery ─────────────────────────────────── */}
-        <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-[1.75rem] border border-(--border-subtle) bg-(--bg-surface) p-6 shadow-(--shadow-card) sm:p-9">
+        <div>
+          <div className="relative overflow-hidden rounded-[1.5rem] border border-(--border-subtle) bg-(--bg-surface) p-3.5 shadow-(--shadow-card) sm:p-5">
             <div className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-(--accent-soft) blur-2xl" />
             <div className="pointer-events-none absolute -bottom-24 -right-16 h-56 w-56 rounded-full bg-(--bg-surface-elevated) blur-2xl" />
 
-            <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.25rem] border border-(--border-subtle) bg-gradient-to-br from-(--bg-surface-muted) to-(--bg-surface-elevated) p-6 sm:p-10">
-              <ProductImage
-                product={product}
-                image={activeImage}
-                alt={product.name}
-                loading="eager"
-                className="max-h-full max-w-full object-contain drop-shadow-lg"
-                placeholderLabel="No image available"
-              />
-
-              <span
-                className={`absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] backdrop-blur-md ${
-                  product.in_stock
-                    ? "border-(--success)/25 bg-(--bg-surface)/85 text-(--success)"
-                    : "border-(--danger)/25 bg-(--bg-surface)/85 text-(--danger)"
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-stretch">
+              <div
+                className={`relative flex aspect-[4/3] w-full min-w-0 flex-1 items-center justify-center overflow-hidden rounded-[1.15rem] border border-(--border-subtle) bg-gradient-to-br from-(--bg-surface-muted) to-(--bg-surface-elevated) sm:aspect-square lg:aspect-auto lg:h-[clamp(420px,62vh,640px)] ${
+                  hasMultipleAngles ? "" : "p-5 sm:p-8"
                 }`}
               >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{
-                    background: product.in_stock
-                      ? "var(--success)"
-                      : "var(--danger)",
-                  }}
-                />
-                {product.in_stock ? "In stock" : "Sold out"}
-              </span>
+                {hasMultipleAngles ? (
+                  <ProductTurntableViewer
+                    images={product.images}
+                    activeIndex={activeIndex}
+                    onIndexChange={setActiveIndex}
+                    alt={product.name}
+                  />
+                ) : (
+                  <ProductImage
+                    product={product}
+                    image={activeImage}
+                    alt={product.name}
+                    loading="eager"
+                    className="max-h-full max-w-full object-contain drop-shadow-lg"
+                    placeholderLabel="No image available"
+                  />
+                )}
 
-              {primaryTag && (
-                <span className="absolute right-4 top-4 rounded-full bg-(--bg-surface)/85 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-(--text-secondary) backdrop-blur-md">
-                  {primaryTag.name}
+                <span
+                  className={`pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] backdrop-blur-md sm:left-4 sm:top-4 ${
+                    product.in_stock
+                      ? "border-(--success)/25 bg-(--bg-surface)/85 text-(--success)"
+                      : "border-(--danger)/25 bg-(--bg-surface)/85 text-(--danger)"
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{
+                      background: product.in_stock
+                        ? "var(--success)"
+                        : "var(--danger)",
+                    }}
+                  />
+                  {product.in_stock ? "In stock" : "Sold out"}
                 </span>
+
+                {primaryTag && (
+                  <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-(--bg-surface)/85 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-(--text-secondary) backdrop-blur-md sm:right-4 sm:top-4">
+                    {primaryTag.name}
+                  </span>
+                )}
+              </div>
+
+              {/* Vertical angle thumbnail rail on right side of viewer */}
+              {hasMultipleAngles && (
+                <div className="no-scrollbar flex shrink-0 flex-row gap-2 overflow-x-auto sm:w-[4.15rem] sm:flex-col sm:justify-center sm:gap-1.5 sm:overflow-y-auto sm:overflow-x-hidden lg:h-[clamp(420px,62vh,640px)]">
+                  {product.images.map((img, index) => {
+                    const isActive = index === activeIndex;
+                    const deg = Math.round((index / product.images.length) * 360);
+                    return (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => setActiveIndex(index)}
+                        title={`View ${deg}° angle`}
+                        aria-label={`View ${deg} degree product angle`}
+                        aria-pressed={isActive}
+                        className={`group relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 transition-all duration-200 sm:h-auto sm:w-full sm:flex-1 sm:min-h-[2.75rem] sm:max-h-[3.85rem] ${
+                          isActive
+                            ? "border-2 border-(--accent-highlight) ring-2 ring-(--accent-soft) shadow-sm"
+                            : "border border-(--border-subtle) opacity-75 hover:border-(--border-strong) hover:opacity-100"
+                        }`}
+                      >
+                        <ProductImage
+                          product={product}
+                          image={img}
+                          alt=""
+                          placeholderLabel=""
+                          className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                        />
+                        {isActive && (
+                          <span
+                            className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-(--accent-highlight)"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
-
-          {/* Thumbnails */}
-          {product.images?.length > 1 && (
-            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-              {product.images.map((img, index) => {
-                const isActive = index === activeIndex;
-                return (
-                  <button
-                    key={img.id}
-                    onClick={() => setActiveIndex(index)}
-                    aria-label="View product image"
-                    className={`flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center rounded-2xl border-2 bg-(--bg-surface) p-2 transition-all ${
-                      isActive
-                        ? "border-(--accent-highlight) bg-(--accent-soft) shadow-sm"
-                        : "border-(--border-subtle) opacity-75 hover:border-(--border-strong) hover:opacity-100"
-                    }`}
-                  >
-                    <ProductImage
-                      product={product}
-                      image={img}
-                      alt=""
-                      placeholderLabel=""
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         {/* ── Details ─────────────────────────────────── */}
-        <div className="lg:sticky lg:top-28">
+        <div className="lg:sticky lg:top-24">
           {product.tags?.length > 0 && (
-            <div className="mb-3 flex flex-wrap gap-1.5">
+            <div className="mb-2 flex flex-wrap gap-1.5">
               {product.tags.map((tag) => (
                 <span key={tag.id} className="badge badge-accent normal-case tracking-normal">
                   {tag.name}
@@ -211,12 +268,12 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          <h1 className="text-[2.15rem] font-semibold leading-[1.1] tracking-[-0.03em] text-(--text-primary) sm:text-[2.75rem]">
+          <h1 className="text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-(--text-primary) sm:text-[2.2rem] xl:text-[2.5rem]">
             {product.name}
           </h1>
 
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <p className="font-heading text-4xl font-semibold text-(--text-primary)">
+          <div className="mt-2.5 flex flex-wrap items-center gap-3.5">
+            <p className="font-heading text-3xl font-semibold text-(--text-primary) sm:text-4xl">
               ${parseFloat(product.price).toFixed(2)}
             </p>
             <span
@@ -240,18 +297,18 @@ export default function ProductDetailPage() {
 
           {/* Description */}
           {product.description && (
-            <div className="mt-6 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) p-5">
+            <div className="mt-5 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) p-5">
               <h2 className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-(--text-muted)">
                 The details
               </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-(--text-secondary)">
+              <p className="mt-2 text-sm leading-relaxed text-(--text-secondary)">
                 {product.description}
               </p>
             </div>
           )}
 
           {/* Quantity & Add */}
-          <div className="mt-6 space-y-3">
+          <div className="mt-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="field-label !mb-0">Quantity</span>
               <div className="flex items-center rounded-full border border-(--border-subtle) bg-(--bg-surface) p-1">
@@ -279,7 +336,7 @@ export default function ProductDetailPage() {
             <button
               onClick={handleAddToCart}
               disabled={!product.in_stock || adding}
-              className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-sm font-extrabold shadow-lg transition-all ${
+              className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-extrabold shadow-lg transition-all ${
                 added
                   ? "bg-emerald-600 text-white"
                   : product.in_stock
@@ -337,13 +394,13 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Perks */}
-          <div className="mt-7 grid grid-cols-1 gap-2.5 border-t border-(--border-subtle) pt-6 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-(--border-subtle) pt-4 sm:grid-cols-3">
             {PERKS.map((perk) => {
               const Icon = perk.icon;
               return (
                 <div
                   key={perk.title}
-                  className="flex items-center gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3 py-2.5"
+                  className="flex items-center gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3 py-2"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-(--accent-highlight)" />
                   <div className="leading-tight">
@@ -360,6 +417,32 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* More from the collection */}
+      {relatedProducts.length > 0 && (
+        <section className="mt-10 border-t border-(--border-subtle) pt-8 sm:mt-12 sm:pt-10">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="eyebrow">Curated pairings</span>
+              <h2 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-(--text-primary) sm:text-3xl">
+                More from the collection
+              </h2>
+            </div>
+            <Link
+              to="/products"
+              className="text-xs font-extrabold uppercase tracking-[0.14em] text-(--accent-highlight) transition-colors hover:underline"
+            >
+              Browse all →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -17,11 +17,18 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 9px solid #4a341f;
-  border-radius: 2rem;
+  border: 4px solid #4a341f;
+  border-radius: 1.5rem;
   background: var(--hero-ink);
   color: var(--hero-text);
   box-shadow: 0 40px 90px -45px rgba(60, 35, 15, 0.7);
+}
+
+@media (min-width: 640px) {
+  .hero-panel {
+    border-width: 9px;
+    border-radius: 2rem;
+  }
 }
 
 .hero-glow {

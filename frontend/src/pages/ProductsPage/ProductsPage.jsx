@@ -1,19 +1,45 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import api from "../../services/api";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
+import SearchSuggestTree from "../../components/SearchSuggestTree/SearchSuggestTree";
 import styles from "./ProductsPage.module.css";
 const _pageRoot = styles.pageRoot;
 
 export default function ProductsPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const urlTag = searchParams.get("tag") || "all";
+  const urlSearch = searchParams.get("search") || "";
+
   const [products, setProducts] = useState([]);
   const [tags, setTags] = useState([]);
-  const [selectedTag, setSelectedTag] = useState("all");
-  const [search, setSearch] = useState("");
+  const [selectedTag, setSelectedTag] = useState(urlTag);
+  const [search, setSearch] = useState(urlSearch);
   const [sort, setSort] = useState("default");
   const [loading, setLoading] = useState(true);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const searchBoxRef = useRef(null);
+
+  const [prevUrlKey, setPrevUrlKey] = useState(`${urlTag}\u0000${urlSearch}`);
+  const nextUrlKey = `${urlTag}\u0000${urlSearch}`;
+  if (nextUrlKey !== prevUrlKey) {
+    setPrevUrlKey(nextUrlKey);
+    setSelectedTag(urlTag);
+    setSearch(urlSearch);
+  }
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSuggestOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
@@ -113,13 +139,20 @@ export default function ProductsPage() {
 
       {/* Filter / Search bar */}
       <div className="mt-6 flex flex-col gap-3 rounded-[1.4rem] border border-(--border-subtle) bg-(--bg-surface) p-3 shadow-(--shadow-card) lg:flex-row lg:items-center">
-        <div className="relative flex-1">
+        <div ref={searchBoxRef} className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-muted)" />
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by product name…"
+            onFocus={() => setSuggestOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSuggestOpen(false);
+            }}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSuggestOpen(true);
+            }}
+            placeholder="Search by product name or category…"
             className="input-field h-11 pl-10 pr-10"
           />
           {search && (
@@ -130,6 +163,23 @@ export default function ProductsPage() {
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          )}
+
+          {suggestOpen && (
+            <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-(--border-subtle) shadow-(--shadow-modal)">
+              <SearchSuggestTree
+                query={search}
+                open={suggestOpen}
+                onSelectCategory={(cat) => {
+                  setSelectedTag(cat?.slug || "all");
+                  setSuggestOpen(false);
+                }}
+                onSelectProduct={(prod) => {
+                  setSuggestOpen(false);
+                  navigate(`/products/${prod.id}`);
+                }}
+              />
+            </div>
           )}
         </div>
 

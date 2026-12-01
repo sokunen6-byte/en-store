@@ -3,20 +3,20 @@ import styles from "./ProductDetailSkeleton.module.css";
 
 export default function ProductDetailSkeleton() {
   return (
-    <div className={`container-page py-10 ${styles["product-detail-skeleton-wrap"]}`}>
+    <div className={`container-page py-4 sm:py-6 ${styles["product-detail-skeleton-wrap"]}`}>
       {/* Breadcrumb */}
-      <div className="skeleton mb-8 h-3.5 w-52 rounded" />
+      <div className="skeleton mb-4 h-3.5 w-52 rounded" />
 
-      <div className="grid items-start gap-10 lg:grid-cols-[1.06fr_0.94fr] lg:gap-14">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
         {/* Gallery */}
-        <div className="space-y-4">
-          <div className="rounded-[1.75rem] border border-(--border-subtle) bg-(--bg-surface) p-6 shadow-(--shadow-card) sm:p-9">
-            <div className="skeleton aspect-square w-full rounded-[1.25rem]" />
-          </div>
-          <div className="flex gap-2.5">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-[4.75rem] w-[4.75rem] rounded-2xl" />
-            ))}
+        <div className="rounded-[1.5rem] border border-(--border-subtle) bg-(--bg-surface) p-3.5 shadow-(--shadow-card) sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            <div className="skeleton aspect-[4/3] w-full flex-1 rounded-[1.15rem] sm:aspect-square lg:aspect-auto lg:h-[clamp(420px,62vh,640px)]" />
+            <div className="flex flex-row gap-2 sm:w-[4.15rem] sm:flex-col">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="skeleton h-13 w-13 rounded-xl sm:w-full sm:flex-1 sm:max-h-[3.85rem]" />
+              ))}
+            </div>
           </div>
         </div>
 
