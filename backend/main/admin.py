@@ -354,6 +354,13 @@ class FeaturedGalleryProductAdmin(BaseFeaturedProductAdmin):
     fields = ("product", "product_preview", "order")
     edit_url_name = "admin:main_featuredgalleryproduct_change"
 
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {
+            **(extra_context or {}),
+            "title": "Select Gallery Product to change ( Animation <-- )",
+        }
+        return super().changelist_view(request, extra_context=extra_context)
+
 
 # ── Hero Featured Products Admin (Animated Cards in Hero) ─────
 
