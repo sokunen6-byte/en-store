@@ -4,5 +4,8 @@
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 9999px;
+  user-select: none;
   transition: transform 0.2s ease;
 }
