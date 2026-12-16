@@ -123,8 +123,8 @@ class ProductImageUploadView(APIView):
 
 
 class GalleryView(generics.ListAPIView):
-    """Returns products pinned to the homepage gallery, ordered by FeaturedGalleryProduct.order.
-    Falls back to all active products with images when no items are pinned."""
+    """Returns up to 10 products pinned to the homepage gallery, ordered by FeaturedGalleryProduct.order.
+    Falls back to active products with images when no items are pinned."""
     permission_classes = [permissions.AllowAny]
     serializer_class = serializers.ProductSerializer
 
@@ -136,17 +136,19 @@ class GalleryView(generics.ListAPIView):
         ).order_by("order", "id")
 
         if pinned.exists():
-            # Return products in pinned order, keeping only active ones with images
+            # Return products in pinned order, keeping only active ones with images (max 10)
             return [
                 entry.product
                 for entry in pinned
                 if entry.product.active and entry.product.productimage_set.exists()
-            ]
-        # Fallback: all active products with at least one image
+            ][: models.FeaturedGalleryProduct.MAX_ITEMS]
+        # Fallback: active products with at least one image (max 10)
         return list(
             models.Product.objects.active().prefetch_related(
                 "tags", "productimage_set"
-            ).filter(productimage__isnull=False).distinct().order_by("name")
+            ).filter(productimage__isnull=False).distinct().order_by("name")[
+                : models.FeaturedGalleryProduct.MAX_ITEMS
+            ]
         )
 
     def list(self, request, *args, **kwargs):
@@ -185,46 +187,6 @@ class LandingFeaturedView(generics.ListAPIView):
         queryset = self.get_queryset()
         serializer = self.get_serializer(queryset, many=True, context={"request": request})
         return Response(serializer.data)
-
-
-class HeroFeaturedView(generics.ListAPIView):
-    """Returns the featured products pinned for the homepage hero card deck composition (up to 4 cards).
-    Falls back to active products with images if fewer than 4 are pinned."""
-    permission_classes = [permissions.AllowAny]
-    serializer_class = serializers.HeroFeaturedSerializer
-
-    def get_queryset(self):
-        pinned = list(
-            models.HeroFeaturedProduct.objects.select_related(
-                "product"
-            ).prefetch_related(
-                "product__tags", "product__productimage_set"
-            ).filter(product__active=True).order_by("order", "id")[:4]
-        )
-
-        if len(pinned) >= 4:
-            return pinned
-
-        # If fewer than 4 are pinned, fill remaining slots from active products with images
-        existing_ids = {entry.product_id for entry in pinned}
-        needed = 4 - len(pinned)
-        fallback_prods = models.Product.objects.active().prefetch_related(
-            "tags", "productimage_set"
-        ).filter(productimage__isnull=False).exclude(id__in=existing_ids).distinct().order_by("name")[:needed]
-
-        default_badges = ["Editor's pick", "Trending now", "Staff favourite", "New arrival"]
-        for idx, prod in enumerate(fallback_prods):
-            order_num = len(pinned) + idx + 1
-            badge_text = default_badges[(order_num - 1) % len(default_badges)]
-            pinned.append(
-                models.HeroFeaturedProduct(
-                    id=-order_num,
-                    product=prod,
-                    order=order_num,
-                    badge=badge_text,
-                )
-            )
-        return pinned
 
 
 # ── Basket (Cart) Views ───────────────────────────────────────

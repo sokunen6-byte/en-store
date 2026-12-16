@@ -216,7 +216,9 @@ class Order(models.Model):
 
 # --- Page 103: OrderLine Model ---
 class FeaturedGalleryProduct(models.Model):
-    """Through model that lets admin choose products for the gallery and set display order."""
+    """Through model that lets admin choose products for the gallery and set display order (max 10)."""
+    MAX_ITEMS = 10
+
     product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="gallery_entries"
     )
@@ -227,30 +229,21 @@ class FeaturedGalleryProduct(models.Model):
         verbose_name = "Gallery Product"
         verbose_name_plural = "Gallery Products"
 
+    def clean(self):
+        qs = FeaturedGalleryProduct.objects.all()
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        if self.product_id and qs.filter(product_id=self.product_id).exists():
+            raise ValidationError(
+                {"product": f'"{self.product.name}" is already In Appearing in Gallery Products.'}
+            )
+        if qs.count() >= self.MAX_ITEMS:
+            raise ValidationError(
+                f"Maximum {self.MAX_ITEMS} products allowed in Gallery Products."
+            )
+
     def __str__(self):
         return f"#{self.order} — {self.product.name}"
-
-
-class HeroFeaturedProduct(models.Model):
-    """Admin-selected products featured in the hero section (supports 4 animated cards)."""
-    product = models.ForeignKey(
-        Product, on_delete=models.CASCADE, related_name="hero_featured_entries"
-    )
-    order = models.PositiveIntegerField(default=0, help_text="Display order (1 to 4 = card position in deck)")
-    badge = models.CharField(
-        max_length=50,
-        default="Editor's pick",
-        blank=True,
-        help_text="Badge text shown on the card (e.g. 'Editor\'s pick', 'Trending', 'Best Seller')"
-    )
-
-    class Meta:
-        ordering = ["order", "id"]
-        verbose_name = "Hero Featured Product"
-        verbose_name_plural = "Hero Featured Products"
-
-    def __str__(self):
-        return f"Hero #{self.order} — {self.product.name}"
 
 
 class LandingFeaturedProduct(models.Model):
@@ -273,6 +266,10 @@ class LandingFeaturedProduct(models.Model):
         qs = LandingFeaturedProduct.objects.all()
         if self.pk:
             qs = qs.exclude(pk=self.pk)
+        if self.product_id and qs.filter(product_id=self.product_id).exists():
+            raise ValidationError(
+                {"product": f'"{self.product.name}" is already In Appearing in Products in Landing page.'}
+            )
         if qs.count() >= self.MAX_ITEMS:
             raise ValidationError(
                 f"Maximum {self.MAX_ITEMS} products allowed in Products in Landing page."
@@ -280,6 +277,52 @@ class LandingFeaturedProduct(models.Model):
 
     def __str__(self):
         return f"#{self.order} — {self.product.name}"
+
+
+def get_homepage_appearing_product_ids():
+    """Return (gallery_ids, landing_ids) currently appearing on the storefront home page."""
+    gallery_qs = (
+        FeaturedGalleryProduct.objects.select_related("product")
+        .prefetch_related("product__productimage_set")
+        .order_by("order", "id")
+    )
+    gallery_entries = list(gallery_qs)
+    if gallery_entries:
+        gallery_ids = set(
+            [
+                entry.product_id
+                for entry in gallery_entries
+                if entry.product.active and bool(entry.product.productimage_set.all())
+            ][: FeaturedGalleryProduct.MAX_ITEMS]
+        )
+    else:
+        gallery_ids = set(
+            Product.objects.active()
+            .filter(productimage__isnull=False)
+            .distinct()
+            .order_by("name")
+            .values_list("id", flat=True)[: FeaturedGalleryProduct.MAX_ITEMS]
+        )
+
+    landing_entries = list(
+        LandingFeaturedProduct.objects.select_related("product").order_by("order", "id")
+    )
+    if landing_entries:
+        landing_ids = set(
+            [
+                entry.product_id
+                for entry in landing_entries
+                if entry.product.active
+            ][: LandingFeaturedProduct.MAX_ITEMS]
+        )
+    else:
+        landing_ids = set(
+            Product.objects.active()
+            .order_by("name")
+            .values_list("id", flat=True)[: LandingFeaturedProduct.MAX_ITEMS]
+        )
+
+    return gallery_ids, landing_ids
 
 
 class OrderLine(models.Model):

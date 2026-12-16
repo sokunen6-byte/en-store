@@ -1,11 +1,17 @@
 import os
+import re
 from django.contrib import admin
+from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.admin.views.main import ChangeList
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
-from django.db.models import Min
+from django.db.models import Count, Min, Q
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from . import models
+
+admin.site.site_header = "EnStore Admin"
+admin.site.site_title = "EnStore Admin"
+admin.site.index_title = "Store Control Center"
 
 
 class NumberedChangeList(ChangeList):
@@ -18,6 +24,109 @@ class NumberedChangeList(ChangeList):
             obj._row_no = start + idx
 
 
+class ProductChangeList(NumberedChangeList):
+    """Annotate each Product row with whether it is currently appearing on the home page."""
+
+    def get_results(self, request):
+        super().get_results(request)
+        gallery_ids, landing_ids = models.get_homepage_appearing_product_ids()
+        for obj in self.result_list:
+            obj._in_gallery = obj.id in gallery_ids
+            obj._in_landing = obj.id in landing_ids
+
+
+class GalleryFeaturedChangeList(NumberedChangeList):
+    """Annotate each Gallery Product row with live storefront appearing state."""
+
+    def get_results(self, request):
+        super().get_results(request)
+        gallery_ids, _ = models.get_homepage_appearing_product_ids()
+        for obj in self.result_list:
+            obj._is_appearing = obj.product_id in gallery_ids
+
+
+class LandingFeaturedChangeList(NumberedChangeList):
+    """Annotate each Landing Page Product row with live storefront appearing state."""
+
+    def get_results(self, request):
+        super().get_results(request)
+        _, landing_ids = models.get_homepage_appearing_product_ids()
+        for obj in self.result_list:
+            obj._is_appearing = obj.product_id in landing_ids
+
+
+class ProductAutocompleteJsonView(AutocompleteJsonView):
+    """Mark and disable already-appearing products when picking Gallery or Landing products."""
+
+    def get(self, request, *args, **kwargs):
+        self._blocked_product_ids = set()
+        self._current_slot_product_id = None
+
+        model_name = (request.GET.get("model_name") or "").strip().lower()
+        field_name = (request.GET.get("field_name") or "").strip().lower()
+        if field_name == "product" and model_name in (
+            "featuredgalleryproduct",
+            "landingfeaturedproduct",
+        ):
+            model_cls = (
+                models.FeaturedGalleryProduct
+                if model_name == "featuredgalleryproduct"
+                else models.LandingFeaturedProduct
+            )
+            source_pk = (request.GET.get("source_pk") or "").strip()
+            if not source_pk.isdigit():
+                referer = request.META.get("HTTP_REFERER") or ""
+                match = re.search(rf"/admin/main/{model_name}/(\d+)/change/", referer)
+                if match:
+                    source_pk = match.group(1)
+
+            qs = model_cls.objects.all()
+            if source_pk.isdigit():
+                current_entry = qs.filter(pk=int(source_pk)).first()
+                if current_entry:
+                    self._current_slot_product_id = current_entry.product_id
+                qs = qs.exclude(pk=int(source_pk))
+
+            self._blocked_product_ids = set(qs.values_list("product_id", flat=True))
+
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if qs.model is models.Product:
+            qs = qs.prefetch_related("productimage_set")
+        return qs
+
+    def serialize_result(self, obj, to_field_name):
+        base = super().serialize_result(obj, to_field_name)
+        if isinstance(obj, models.Product):
+            imgs = sorted(obj.productimage_set.all(), key=lambda i: i.id)
+            thumb_url = None
+            image_url = None
+            if imgs:
+                for attr_name in ("thumbnail", "image"):
+                    field = getattr(imgs[0], attr_name, None)
+                    if field:
+                        try:
+                            url = field.url
+                        except ValueError:
+                            url = None
+                        if attr_name == "thumbnail":
+                            thumb_url = url
+                        else:
+                            image_url = url
+            base["thumbnail_url"] = thumb_url or image_url
+            base["image_url"] = image_url or thumb_url
+            base["price"] = f"{obj.price:.2f}"
+            base["product_name"] = obj.name
+            if obj.pk in self._blocked_product_ids:
+                base["text"] = f"{obj.name} — In Appearing"
+                base["disabled"] = True
+            elif self._current_slot_product_id and obj.pk == self._current_slot_product_id:
+                base["text"] = f"{obj.name} (In Appearing)"
+        return base
+
+
 def _render_admin_thumb(image_field, fallback_field=None, size=52):
     """Render a compact, bordered square thumbnail for Django Admin list rows."""
     target = image_field or fallback_field
@@ -28,12 +137,11 @@ def _render_admin_thumb(image_field, fallback_field=None, size=52):
     except ValueError:
         return "—"
     return format_html(
-        '<img src="{}" style="height:{}px;width:{}px;object-fit:contain;background:#ffffff;'
-        'border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:3px;'
-        'box-shadow:0 1px 3px rgba(0,0,0,0.08);display:block;" />',
+        '<span class="enstore-thumb" style="height:{}px;width:{}px;">'
+        '<img src="{}" alt="" loading="lazy" /></span>',
+        size,
+        size,
         url,
-        size,
-        size,
     )
 
 
@@ -41,9 +149,7 @@ def _render_edit_btn(url_name, pk):
     """Render a consistent Edit action pill button in Django Admin tables."""
     url = reverse(url_name, args=[pk])
     return format_html(
-        '<a href="{}" style="display:inline-block;padding:4px 12px;background:#2563eb;'
-        'color:#ffffff;border-radius:5px;font-weight:600;font-size:12px;'
-        'text-decoration:none;white-space:nowrap;">Edit ✎</a>',
+        '<a href="{}" class="enstore-btn-edit">Edit ✎</a>',
         url,
     )
 
@@ -77,9 +183,27 @@ class UserAdmin(DjangoUserAdmin):
             },
         ),
     )
-    list_display = ("email", "first_name", "last_name", "is_staff")
+    list_display = ("email", "full_name", "role_badge", "is_active", "date_joined", "edit_action")
+    list_filter = ("is_staff", "is_superuser", "is_active")
     search_fields = ("email", "first_name", "last_name")
     ordering = ("email",)
+
+    def full_name(self, obj):
+        name = f"{obj.first_name} {obj.last_name}".strip()
+        return name or "—"
+    full_name.short_description = "Name"
+
+    def role_badge(self, obj):
+        if obj.is_superuser:
+            return format_html('<span class="enstore-pill enstore-pill--accent">Superuser</span>')
+        if obj.is_staff:
+            return format_html('<span class="enstore-pill enstore-pill--info">Staff</span>')
+        return format_html('<span class="enstore-pill enstore-pill--neutral">Customer</span>')
+    role_badge.short_description = "Role"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_user_change", obj.pk)
+    edit_action.short_description = "Action"
 
 class ProductImageInline(admin.TabularInline):
     model = models.ProductImage
@@ -97,34 +221,35 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = (
         "row_number",
         "primary_thumbnail",
-        "name",
-        "price",
-        "image_count",
+        "product_info",
+        "tag_badges",
+        "price_display",
+        "home_appearing_badge",
         "in_stock",
         "active",
-        "date_updated",
+        "edit_action",
     )
-    list_display_links = ("primary_thumbnail", "name")
-    list_filter = ("active", "in_stock", "date_updated")
+    list_display_links = ("primary_thumbnail", "product_info")
+    list_filter = ("active", "in_stock", "tags", "date_updated")
     list_editable = ("in_stock", "active")
     search_fields = ("name", "description")
+    ordering = ("name",)
     prepopulated_fields = {"slug": ("name",)}
     autocomplete_fields = ("tags",)
     inlines = (ProductImageInline,)
 
     def get_changelist(self, request, **kwargs):
-        return NumberedChangeList
+        return ProductChangeList
 
     def row_number(self, obj):
         return format_html(
-            '<span style="font-weight:700;color:var(--body-quiet-color,#64748b);'
-            'font-variant-numeric:tabular-nums;">{}</span>',
+            '<span class="enstore-num">{}</span>',
             getattr(obj, "_row_no", "—"),
         )
     row_number.short_description = "No."
 
     def get_queryset(self, request):
-        return super().get_queryset(request).prefetch_related("productimage_set")
+        return super().get_queryset(request).prefetch_related("productimage_set", "tags")
 
     def primary_thumbnail(self, obj):
         img = sorted(obj.productimage_set.all(), key=lambda i: i.id)[:1]
@@ -133,23 +258,99 @@ class ProductAdmin(admin.ModelAdmin):
         return "—"
     primary_thumbnail.short_description = "Image"
 
+    def product_info(self, obj):
+        count = len(obj.productimage_set.all())
+        return format_html(
+            '<span class="enstore-prod-cell">'
+            '<span class="enstore-prod-name">{}</span>'
+            '<span class="enstore-prod-sub">{} {}</span>'
+            "</span>",
+            obj.name,
+            count,
+            "photo" if count == 1 else "photos",
+        )
+    product_info.short_description = "Product"
+    product_info.admin_order_field = "name"
+
+    def tag_badges(self, obj):
+        tags = list(obj.tags.all())
+        if not tags:
+            return "—"
+        return format_html_join(
+            " ",
+            '<span class="enstore-pill enstore-pill--neutral">{}</span>',
+            ((t.name,) for t in tags[:3]),
+        )
+    tag_badges.short_description = "Category"
+
+    def price_display(self, obj):
+        return format_html('<span class="enstore-price">${}</span>', obj.price)
+    price_display.short_description = "Price"
+    price_display.admin_order_field = "price"
+
     def image_count(self, obj):
         count = obj.productimage_set.count()
         return format_html(
-            '<span style="display:inline-block;padding:2px 8px;border-radius:999px;'
-            'background:rgba(148,163,184,0.16);font-size:11px;font-weight:600;">{} {}</span>',
+            '<span class="enstore-pill enstore-pill--neutral">{} {}</span>',
             count,
             "photo" if count == 1 else "photos",
         )
     image_count.short_description = "Photos"
 
+    def home_appearing_badge(self, obj):
+        in_gallery = getattr(obj, "_in_gallery", False)
+        in_landing = getattr(obj, "_in_landing", False)
+        if in_gallery or in_landing:
+            where = (
+                "Gallery & Landing Page"
+                if (in_gallery and in_landing)
+                else ("Gallery" if in_gallery else "Landing Page")
+            )
+            return format_html(
+                '<span class="enstore-pill enstore-pill--success" title="{}">In Appearing</span>',
+                where,
+            )
+        return format_html('<span class="enstore-num">—</span>')
+    home_appearing_badge.short_description = "Home Page"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_product_change", obj.pk)
+    edit_action.short_description = "Action"
+
 admin.site.register(models.Product, ProductAdmin)
 
 class ProductTagAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug")
+    list_display = ("name", "slug", "product_count", "active", "edit_action")
+    list_editable = ("active",)
     list_filter = ("active",)
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            _product_count=Count("product", filter=Q(product__active=True), distinct=True)
+        )
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {
+            **(extra_context or {}),
+            "title": "Select product tag to change ( Categories )",
+        }
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def product_count(self, obj):
+        c = getattr(obj, "_product_count", 0)
+        return format_html(
+            '<span class="enstore-pill enstore-pill--neutral">{} {}</span>',
+            c,
+            "product" if c == 1 else "products",
+        )
+    product_count.short_description = "Products"
+    product_count.admin_order_field = "_product_count"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_producttag_change", obj.pk)
+    edit_action.short_description = "Action"
 
 admin.site.register(models.ProductTag, ProductTagAdmin)
 
@@ -257,9 +458,7 @@ class ProductImageAdmin(admin.ModelAdmin):
             '<span style="display:inline-block;padding:2px 8px;border-radius:999px;'
             'background:rgba(148,163,184,0.16);font-size:11px;font-weight:600;">{} {}</span>'
             '<span style="font-size:11px;opacity:0.75;">${}</span>'
-            '<a href="{}" style="display:inline-block;padding:3px 10px;background:#2563eb;'
-            'color:#ffffff;border-radius:5px;font-weight:600;font-size:11px;'
-            'text-decoration:none;">Manage all →</a>'
+            '<a href="{}" class="enstore-btn-edit">Manage all →</a>'
             "</div></div>",
             product_url,
             obj.product.name,
@@ -330,13 +529,46 @@ class BaseFeaturedProductAdmin(admin.ModelAdmin):
     def product_preview(self, obj):
         if obj.pk and obj.product:
             imgs = sorted(obj.product.productimage_set.all(), key=lambda i: i.id)
-            if imgs and imgs[0].image:
+            img_url = None
+            if imgs:
+                target = imgs[0].thumbnail or imgs[0].image
+                if target:
+                    try:
+                        img_url = target.url
+                    except ValueError:
+                        img_url = None
+            if img_url:
                 return format_html(
-                    '<div style="margin-top: 4px;"><img src="{}" style="max-height: 140px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);" /><p style="margin-top: 6px; font-weight: 700; color: #16a34a; font-size: 15px;">${}</p></div>',
-                    imgs[0].image.url,
-                    obj.product.price,
+                    '<div id="enstore-product-preview" class="enstore-live-preview">'
+                    '<div class="enstore-live-preview-thumb">'
+                    '<img src="{}" alt="{}" />'
+                    "</div>"
+                    '<div class="enstore-live-preview-meta">'
+                    '<span class="enstore-live-preview-name">{}</span>'
+                    '<span class="enstore-live-preview-price">${}</span>'
+                    "</div>"
+                    "</div>",
+                    img_url,
+                    obj.product.name,
+                    obj.product.name,
+                    f"{obj.product.price:.2f}",
                 )
-        return "Save to see product image preview"
+            return format_html(
+                '<div id="enstore-product-preview" class="enstore-live-preview">'
+                '<div class="enstore-live-preview-meta">'
+                '<span class="enstore-live-preview-name">{}</span>'
+                '<span class="enstore-live-preview-price">${}</span>'
+                '<span class="enstore-live-preview-empty">No image uploaded yet</span>'
+                "</div>"
+                "</div>",
+                obj.product.name,
+                f"{obj.product.price:.2f}",
+            )
+        return format_html(
+            '<div id="enstore-product-preview" class="enstore-live-preview">'
+            '<span class="enstore-live-preview-empty">Select a product above to preview its thumbnail</span>'
+            "</div>"
+        )
     product_preview.short_description = "Product Preview"
 
     def edit_action(self, obj):
@@ -344,15 +576,45 @@ class BaseFeaturedProductAdmin(admin.ModelAdmin):
     edit_action.short_description = "Action"
 
 
-# ── Featured Gallery Admin ────────────────────────────────────
+# ── Featured Gallery Admin (Max 10) ───────────────────────────
 
 @admin.register(models.FeaturedGalleryProduct)
 class FeaturedGalleryProductAdmin(BaseFeaturedProductAdmin):
-    list_display = ("order", "product_thumbnail", "product_name", "product_price", "edit_action")
+    list_display = (
+        "row_number",
+        "order",
+        "product_thumbnail",
+        "product_name",
+        "product_price",
+        "appearing_status",
+        "edit_action",
+    )
     list_display_links = ("product_thumbnail", "product_name")
     list_editable = ("order",)
     fields = ("product", "product_preview", "order")
     edit_url_name = "admin:main_featuredgalleryproduct_change"
+
+    def get_changelist(self, request, **kwargs):
+        return GalleryFeaturedChangeList
+
+    def appearing_status(self, obj):
+        if getattr(obj, "_is_appearing", False):
+            return format_html('<span class="enstore-pill enstore-pill--success">In Appearing</span>')
+        return format_html('<span class="enstore-pill enstore-pill--danger">Hidden</span>')
+    appearing_status.short_description = "Home Status"
+
+    def row_number(self, obj):
+        return format_html(
+            '<span style="font-weight:700;color:var(--body-quiet-color,#64748b);'
+            'font-variant-numeric:tabular-nums;">{}</span>',
+            getattr(obj, "_row_no", "—"),
+        )
+    row_number.short_description = "No."
+
+    def has_add_permission(self, request):
+        if models.FeaturedGalleryProduct.objects.count() >= models.FeaturedGalleryProduct.MAX_ITEMS:
+            return False
+        return super().has_add_permission(request)
 
     def changelist_view(self, request, extra_context=None):
         extra_context = {
@@ -360,18 +622,6 @@ class FeaturedGalleryProductAdmin(BaseFeaturedProductAdmin):
             "title": "Select Gallery Product to change ( Animation <-- )",
         }
         return super().changelist_view(request, extra_context=extra_context)
-
-
-# ── Hero Featured Products Admin (Animated Cards in Hero) ─────
-
-@admin.register(models.HeroFeaturedProduct)
-class HeroFeaturedProductAdmin(BaseFeaturedProductAdmin):
-    list_display = ("order", "product_thumbnail", "product_name", "badge", "product_price", "edit_action")
-    list_display_links = ("product_thumbnail", "product_name")
-    list_editable = ("order", "badge")
-    search_fields = ("product__name", "badge")
-    fields = ("product", "product_preview", "order", "badge")
-    edit_url_name = "admin:main_herofeaturedproduct_change"
 
 
 # ── Products in Landing Page Admin (Max 12) ───────────────────
@@ -385,7 +635,7 @@ class LandingFeaturedProductAdmin(BaseFeaturedProductAdmin):
     edit_url_name = "admin:main_landingfeaturedproduct_change"
 
     def get_changelist(self, request, **kwargs):
-        return NumberedChangeList
+        return LandingFeaturedChangeList
 
     def row_number(self, obj):
         return format_html(
@@ -396,10 +646,10 @@ class LandingFeaturedProductAdmin(BaseFeaturedProductAdmin):
     row_number.short_description = "No."
 
     def product_active(self, obj):
-        if obj.product.active:
-            return format_html('<span style="color:#16a34a;font-weight:700;">Active</span>')
-        return format_html('<span style="color:#dc2626;font-weight:700;">Hidden</span>')
-    product_active.short_description = "Store Status"
+        if getattr(obj, "_is_appearing", obj.product.active):
+            return format_html('<span class="enstore-pill enstore-pill--success">In Appearing</span>')
+        return format_html('<span class="enstore-pill enstore-pill--danger">Hidden</span>')
+    product_active.short_description = "Home Status"
 
     def has_add_permission(self, request):
         if models.LandingFeaturedProduct.objects.count() >= models.LandingFeaturedProduct.MAX_ITEMS:
@@ -415,10 +665,52 @@ class BasketLineInline(admin.TabularInline):
 
 @admin.register(models.Basket)
 class BasketAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "status", "count")
+    list_display = ("basket_code", "user_display", "items_preview", "item_count_badge", "status", "edit_action")
+    list_display_links = ("basket_code", "user_display")
     list_editable = ("status",)
     list_filter = ("status",)
+    search_fields = ("user__email", "user__first_name", "user__last_name")
     inlines = (BasketLineInline,)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("user")
+            .prefetch_related("basketline_set__product")
+        )
+
+    def basket_code(self, obj):
+        return format_html('<span class="enstore-num">#{}</span>', obj.id)
+    basket_code.short_description = "ID"
+    basket_code.admin_order_field = "id"
+
+    def user_display(self, obj):
+        return obj.user.email if obj.user else "Guest session"
+    user_display.short_description = "Customer"
+    user_display.admin_order_field = "user__email"
+
+    def items_preview(self, obj):
+        lines = list(obj.basketline_set.all())
+        if not lines:
+            return format_html('<span class="enstore-num">Empty cart</span>')
+        names = [f"{line.product.name} ×{line.quantity}" for line in lines[:2]]
+        extra = f" +{len(lines) - 2} more" if len(lines) > 2 else ""
+        return ", ".join(names) + extra
+    items_preview.short_description = "Items"
+
+    def item_count_badge(self, obj):
+        qty = obj.count()
+        return format_html(
+            '<span class="enstore-pill enstore-pill--accent">{} {}</span>',
+            qty,
+            "item" if qty == 1 else "items",
+        )
+    item_count_badge.short_description = "Qty"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_basket_change", obj.pk)
+    edit_action.short_description = "Action"
 
 
 # --- Pages 125 - 127: Order Admin with Inline Lines & Fieldsets ---
@@ -429,10 +721,57 @@ class OrderLineInline(admin.TabularInline):
 
 @admin.register(models.Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "status")
+    list_display = (
+        "order_code",
+        "user",
+        "shipping_name",
+        "items_summary",
+        "order_total",
+        "status",
+        "created_date",
+        "edit_action",
+    )
+    list_display_links = ("order_code", "user")
     list_editable = ("status",)
     list_filter = ("status", "shipping_country", "date_added")
+    search_fields = ("id", "user__email", "shipping_name", "billing_name")
     inlines = (OrderLineInline,)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("user")
+            .prefetch_related("lines__product")
+        )
+
+    def order_code(self, obj):
+        return format_html('<span class="enstore-num">#{}</span>', obj.id)
+    order_code.short_description = "Order"
+    order_code.admin_order_field = "id"
+
+    def items_summary(self, obj):
+        count = obj.lines.count()
+        return format_html(
+            '<span class="enstore-pill enstore-pill--neutral">{} {}</span>',
+            count,
+            "item" if count == 1 else "items",
+        )
+    items_summary.short_description = "Items"
+
+    def order_total(self, obj):
+        total = sum((line.product.price for line in obj.lines.all()), 0)
+        return format_html('<span class="enstore-price">${}</span>', f"{total:.2f}")
+    order_total.short_description = "Total"
+
+    def created_date(self, obj):
+        return obj.date_added.strftime("%b %d, %Y") if obj.date_added else "—"
+    created_date.short_description = "Date"
+    created_date.admin_order_field = "date_added"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_order_change", obj.pk)
+    edit_action.short_description = "Action"
     fieldsets = (
         (None, {"fields": ("user", "status")}),
         (
