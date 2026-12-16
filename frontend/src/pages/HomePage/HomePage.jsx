@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 import api from "../../services/api";
+import { API_ORIGIN } from "../../config/constants";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
 import CircularGallery from "../../components/CircularGallery/CircularGallery";
@@ -124,7 +125,7 @@ export default function HomePage() {
         p.images[0]?.image ||
         "";
       if (img && img.startsWith("/")) {
-        img = `http://127.0.0.1:8000${img}`;
+        img = `${API_ORIGIN}${img}`;
       }
       const priceFormatted = p.price ? `$${parseFloat(p.price).toFixed(2)}` : "";
       return {
