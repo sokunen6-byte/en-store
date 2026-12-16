@@ -6,7 +6,6 @@ import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
 import SearchSuggestTree from "../../components/SearchSuggestTree/SearchSuggestTree";
 import styles from "./ProductsPage.module.css";
-const _pageRoot = styles.pageRoot;
 
 export default function ProductsPage() {
   const [searchParams] = useSearchParams();
@@ -87,7 +86,7 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="container-page py-10 transition-colors duration-200">
+    <div className={`${styles.pageWrap} container-page py-4 sm:py-5 transition-colors duration-200`}>
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
@@ -98,38 +97,38 @@ export default function ProductsPage() {
       </nav>
 
       {/* Page intro */}
-      <div className="relative mt-5 overflow-hidden rounded-[1.75rem] border border-(--border-subtle) bg-(--bg-surface) px-6 py-8 shadow-(--shadow-card) sm:px-10 sm:py-10">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-(--accent-soft) blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-(--bg-surface-elevated) blur-2xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative mt-3 overflow-hidden rounded-[1.35rem] border border-(--border-subtle) bg-(--bg-surface) px-5 py-3.5 shadow-(--shadow-card) sm:px-7 sm:py-4">
+        <div className="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-(--accent-soft) blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-(--bg-surface-elevated) blur-2xl" />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="eyebrow">
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="eyebrow text-[10px]">
+              <SlidersHorizontal className="h-3 w-3" />
               Browse the catalogue
             </span>
-            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-5xl">
+            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-3xl">
               The collection
             </h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-(--text-muted)">
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-(--text-muted) sm:text-[13px]">
               Books, technology, fashion and home essentials — thoughtfully
               selected and ready to ship to your door.
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
-            <div className="rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) px-4 py-3 text-center">
-              <p className="font-heading text-xl font-semibold leading-none text-(--text-primary)">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-3.5 py-2 text-center">
+              <p className="font-heading text-lg font-semibold leading-none text-(--text-primary)">
                 {loading ? "—" : products.length}
               </p>
-              <p className="mt-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-(--text-muted)">
+              <p className="mt-1 text-[8.5px] font-extrabold uppercase tracking-[0.15em] text-(--text-muted)">
                 {products.length === 1 ? "Piece" : "Pieces"}
               </p>
             </div>
-            <div className="hidden rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) px-4 py-3 text-center sm:block">
-              <p className="font-heading text-xl font-semibold leading-none text-(--text-primary)">
+            <div className="hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-3.5 py-2 text-center sm:block">
+              <p className="font-heading text-lg font-semibold leading-none text-(--text-primary)">
                 {tags.length}
               </p>
-              <p className="mt-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-(--text-muted)">
+              <p className="mt-1 text-[8.5px] font-extrabold uppercase tracking-[0.15em] text-(--text-muted)">
                 Categories
               </p>
             </div>
@@ -137,8 +136,9 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Filter / Search bar */}
-      <div className="mt-6 flex flex-col gap-3 rounded-[1.4rem] border border-(--border-subtle) bg-(--bg-surface) p-3 shadow-(--shadow-card) lg:flex-row lg:items-center">
+      {/* Filter / Search bar (sticky below Navbar) */}
+      <div className={`${styles.searchSticky} sticky top-16 z-35 mt-3.5 -mx-2 px-2 pb-1.5 pt-2.5 sm:top-[4.375rem]`}>
+        <div className={`${styles.searchCard} flex flex-col gap-3 rounded-[1.4rem] border border-(--border-subtle) bg-(--bg-surface)/95 p-3 shadow-(--shadow-card) backdrop-blur-md lg:flex-row lg:items-center`}>
         <div ref={searchBoxRef} className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-muted)" />
           <input
@@ -219,10 +219,11 @@ export default function ProductsPage() {
             </button>
           )}
         </div>
+        </div>
       </div>
 
       {/* Results meta */}
-      <div className="mb-5 mt-6 flex items-center justify-between gap-3">
+      <div className="mb-4 mt-3.5 flex items-center justify-between gap-3">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-(--text-muted)">
           {loading
             ? "Gathering pieces…"

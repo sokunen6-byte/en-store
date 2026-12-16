@@ -1,0 +1,49 @@
+{% load admin_list i18n enstore_admin %}
+<div class="paginator enstore-paginator">
+  <div class="enstore-paginator-info">
+    <span class="enstore-paginator-count">
+      <strong>{{ cl.result_count }}</strong>
+      {% if cl.result_count == 1 %}{{ cl.opts.verbose_name }}{% else %}{{ cl.opts.verbose_name_plural }}{% endif %}
+    </span>
+    {% if pagination_required %}
+      <span class="enstore-paginator-dot" aria-hidden="true">·</span>
+      <span class="enstore-paginator-meta">Page {{ cl.page_num }} of {{ cl.paginator.num_pages }}</span>
+    {% endif %}
+  </div>
+
+  <div class="enstore-paginator-controls">
+    {% if pagination_required %}
+      <nav class="enstore-page-nav" aria-label="{% translate 'Pagination' %}">
+        {% if cl.page_num > 1 %}
+          <a href="{% enstore_page_url cl cl.page_num|add:'-1' %}" class="enstore-page-btn enstore-page-step" aria-label="{% translate 'Previous page' %}">← Prev</a>
+        {% else %}
+          <span class="enstore-page-btn enstore-page-step is-disabled" aria-disabled="true">← Prev</span>
+        {% endif %}
+
+        {% for i in page_range %}
+          {% if i == cl.paginator.ELLIPSIS %}
+            <span class="enstore-page-ellipsis" aria-hidden="true">{{ cl.paginator.ELLIPSIS }}</span>
+          {% elif i == cl.page_num %}
+            <span class="enstore-page-btn this-page" aria-current="page">{{ i }}</span>
+          {% else %}
+            <a href="{% enstore_page_url cl i %}" class="enstore-page-btn">{{ i }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if cl.page_num < cl.paginator.num_pages %}
+          <a href="{% enstore_page_url cl cl.page_num|add:'1' %}" class="enstore-page-btn enstore-page-step" aria-label="{% translate 'Next page' %}">Next →</a>
+        {% else %}
+          <span class="enstore-page-btn enstore-page-step is-disabled" aria-disabled="true">Next →</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+
+    {% if show_all_url %}
+      <a href="{{ show_all_url }}" class="showall enstore-showall-btn">{% translate 'Show all' %}</a>
+    {% endif %}
+
+    {% if cl.formset and cl.result_count %}
+      <input type="submit" name="_save" class="default" value="{% translate 'Save' %}">
+    {% endif %}
+  </div>
+</div>

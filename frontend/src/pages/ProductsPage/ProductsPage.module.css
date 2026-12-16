@@ -1,18 +1,35 @@
-:global {
 /* ── ProductsPage Styles ─────────────────────────────────────────── */
-.products-page-wrap {
+.pageWrap {
   width: 100%;
+  overflow-anchor: none;
 }
 
-.products-filter-bar {
-  border-radius: 1.25rem;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+.searchSticky {
+  position: sticky;
+  top: 4rem;
+  z-index: 35;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg-canvas) 94%, transparent) 72%,
+    transparent
+  );
+  container-type: scroll-state;
+  container-name: products-search-bar;
 }
 
+@media (min-width: 640px) {
+  .searchSticky {
+    top: 4.375rem;
+  }
 }
 
-.pageRoot {
-  display: contents;
+.searchCard {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+@container products-search-bar scroll-state(stuck: top) {
+  .searchCard {
+    border-color: var(--border-strong);
+    box-shadow: 0 18px 40px -22px rgba(15, 12, 8, 0.34);
+  }
 }

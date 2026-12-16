@@ -14,7 +14,13 @@ def _absolute_url(request, file_field):
     return request.build_absolute_uri(url) if request else url
 
 
-def _serialize_product_node(product, request=None, include_admin_urls=False):
+def _serialize_product_node(
+    product,
+    request=None,
+    include_admin_urls=False,
+    appearing_ids=None,
+    section_edit_urls=None,
+):
     images = sorted(product.productimage_set.all(), key=lambda img: img.id)
     first_img = images[0] if images else None
     thumb_url = None
@@ -31,12 +37,23 @@ def _serialize_product_node(product, request=None, include_admin_urls=False):
         "image_count": len(images),
     }
     if include_admin_urls:
-        node["admin_url"] = reverse("admin:main_product_change", args=[product.id])
+        node["is_appearing"] = bool(appearing_ids and product.id in appearing_ids)
+        if section_edit_urls and product.id in section_edit_urls:
+            node["admin_url"] = section_edit_urls[product.id]
+        else:
+            node["admin_url"] = reverse("admin:main_product_change", args=[product.id])
         node["images_url"] = f"{reverse('admin:main_productimage_changelist')}?q={product.name}"
     return node
 
 
-def build_product_tree(query, request=None, limit=16, include_admin_urls=False):
+def build_product_tree(
+    query,
+    request=None,
+    limit=16,
+    include_admin_urls=False,
+    appearing_ids=None,
+    section_edit_urls=None,
+):
     """Return categories and products grouped into a Category -> Products tree."""
     q = (query or "").strip()
 
@@ -80,7 +97,13 @@ def build_product_tree(query, request=None, limit=16, include_admin_urls=False):
                 "products": [],
             }
         grouped[cat_key]["products"].append(
-            _serialize_product_node(product, request=request, include_admin_urls=include_admin_urls)
+            _serialize_product_node(
+                product,
+                request=request,
+                include_admin_urls=include_admin_urls,
+                appearing_ids=appearing_ids,
+                section_edit_urls=section_edit_urls,
+            )
         )
 
     tags_qs = models.ProductTag.objects.filter(active=True).annotate(
@@ -110,20 +133,24 @@ def build_admin_search_tree(query, model_name="", request=None):
     q = (query or "").strip()
     model_key = (model_name or "").strip().lower()
 
+    gallery_ids, landing_ids = models.get_homepage_appearing_product_ids()
+    if model_key == "featuredgalleryproduct":
+        target_appearing_ids = gallery_ids
+    elif model_key == "landingfeaturedproduct":
+        target_appearing_ids = landing_ids
+    else:
+        target_appearing_ids = gallery_ids | landing_ids
+
+    section_edit_urls = {}
     page_matches = []
     page_label = ""
 
-    if model_key in ("featuredgalleryproduct", "herofeaturedproduct", "landingfeaturedproduct"):
+    if model_key in ("featuredgalleryproduct", "landingfeaturedproduct"):
         model_map = {
             "featuredgalleryproduct": (
                 "Gallery Products",
                 models.FeaturedGalleryProduct,
                 "admin:main_featuredgalleryproduct_change",
-            ),
-            "herofeaturedproduct": (
-                "Hero Featured Products",
-                models.HeroFeaturedProduct,
-                "admin:main_herofeaturedproduct_change",
             ),
             "landingfeaturedproduct": (
                 "Products in Landing page",
@@ -132,19 +159,31 @@ def build_admin_search_tree(query, model_name="", request=None):
             ),
         }
         page_label, model_cls, url_name = model_map[model_key]
-        qs = model_cls.objects.select_related("product").prefetch_related("product__productimage_set")
-        if q:
-            qs = qs.filter(product__name__icontains=q)
-        for entry in qs.order_by("order", "id")[:8]:
+        all_entries = list(
+            model_cls.objects.select_related("product")
+            .prefetch_related("product__productimage_set")
+            .order_by("order", "id")
+        )
+        for entry in all_entries:
+            section_edit_urls.setdefault(entry.product_id, reverse(url_name, args=[entry.id]))
+
+        filtered_entries = (
+            [e for e in all_entries if q.lower() in e.product.name.lower()]
+            if q
+            else all_entries
+        )
+        for entry in filtered_entries[: model_cls.MAX_ITEMS]:
             p = entry.product
             imgs = sorted(p.productimage_set.all(), key=lambda i: i.id)
             thumb = _absolute_url(request, imgs[0].thumbnail or imgs[0].image) if imgs else None
             page_matches.append({
                 "id": entry.id,
+                "product_id": p.id,
                 "label": p.name,
                 "meta": f"Order #{entry.order} · ${p.price}",
                 "thumbnail_url": thumb,
                 "url": reverse(url_name, args=[entry.id]),
+                "is_appearing": p.id in target_appearing_ids,
             })
     elif model_key == "producttag":
         page_label = "Product tags"
@@ -190,7 +229,14 @@ def build_admin_search_tree(query, model_name="", request=None):
                 "url": reverse("admin:main_user_change", args=[user.id]),
             })
 
-    product_data = build_product_tree(q, request=request, limit=12, include_admin_urls=True)
+    product_data = build_product_tree(
+        q,
+        request=request,
+        limit=20,
+        include_admin_urls=True,
+        appearing_ids=target_appearing_ids,
+        section_edit_urls=section_edit_urls or None,
+    )
     return {
         "query": q,
         "page_label": page_label,

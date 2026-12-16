@@ -35,6 +35,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 9.5rem;
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
   }

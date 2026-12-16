@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   CreditCard,
+  Flame,
   MapPin,
   PackageCheck,
   RefreshCw,
@@ -89,7 +90,6 @@ export default function HomePage() {
   const [landingProducts, setLandingProducts] = useState([]);
   const [galleryProducts, setGalleryProducts] = useState([]);
   const [tags, setTags] = useState([]);
-  const [selectedTag, setSelectedTag] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -113,12 +113,6 @@ export default function HomePage() {
     }
     loadData();
   }, []);
-
-  const filteredProducts = (
-    selectedTag === "all"
-      ? landingProducts
-      : landingProducts.filter((p) => p.tags?.some((t) => t.slug === selectedTag))
-  ).slice(0, 12);
 
   // Build gallery items from the pinned /api/gallery/ list
   const galleryItems = galleryProducts
@@ -357,57 +351,33 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Featured products ──────────────────────────── */}
-      <section id="featured" className="home-section home-section--featured">
+      {/* ── Best Sellers ───────────────────────────────── */}
+      <section id="best-sellers" className="home-section home-section--featured">
         <div className="section-head">
           <div>
             <span className="eyebrow">
-              <Sparkles className="h-3.5 w-3.5" />
-              The edit
+              <Flame className="h-3.5 w-3.5" />
+              Customer favorites
             </span>
-            <h2 className="section-heading">Featured products</h2>
+            <h2 className="section-heading">Best Sellers</h2>
             <p className="section-sub">
-              Handpicked pieces from the catalogue — from page-turners to
-              everyday upgrades.
+              Our most sought-after pieces — everyday upgrades and standout
+              essentials shoppers come back for most.
             </p>
           </div>
 
-          <Link to="/products" className="link-arrow section-link">
-            View all products
-            <ArrowUpRight />
-          </Link>
-        </div>
-
-        {/* Category pills */}
-        <div className="featured-toolbar">
-          <div className="filter-row">
-            <button
-              type="button"
-              onClick={() => setSelectedTag("all")}
-              className={`filter-chip${selectedTag === "all" ? " is-active" : ""}`}
-            >
-              All pieces
-            </button>
-            {tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => setSelectedTag(tag.slug)}
-                className={`filter-chip${
-                  selectedTag === tag.slug ? " is-active" : ""
-                }`}
-              >
-                {tag.name}
-              </button>
-            ))}
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+            <Link to="/products" className="link-arrow section-link">
+              View all products
+              <ArrowUpRight />
+            </Link>
+            {!loading && (
+              <p className="product-count">
+                {landingProducts.length}{" "}
+                {landingProducts.length === 1 ? "piece" : "pieces"}
+              </p>
+            )}
           </div>
-
-          {!loading && (
-            <p className="product-count">
-              {filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "piece" : "pieces"}
-            </p>
-          )}
         </div>
 
         {loading ? (
@@ -416,23 +386,16 @@ export default function HomePage() {
               <SkeletonCard key={i} />
             ))}
           </div>
-        ) : filteredProducts.length > 0 ? (
+        ) : landingProducts.length > 0 ? (
           <>
             <div className="product-grid">
-              {filteredProducts.map((product) => (
+              {landingProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
 
             <div className="mt-10 flex justify-center">
-              <Link
-                to={
-                  selectedTag !== "all"
-                    ? `/products?tag=${encodeURIComponent(selectedTag)}`
-                    : "/products"
-                }
-                className="btn btn-primary group"
-              >
+              <Link to="/products" className="btn btn-primary group">
                 <span>View more Products</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
@@ -445,16 +408,12 @@ export default function HomePage() {
             </span>
             <h3 className="empty-title">Nothing here just yet</h3>
             <p className="empty-text">
-              This category is taking a little break. Explore the rest of the
-              collection instead.
+              Our best sellers are being refreshed. Explore the full catalogue
+              in the meantime.
             </p>
-            <button
-              type="button"
-              onClick={() => setSelectedTag("all")}
-              className="btn btn-primary btn-sm empty-btn"
-            >
+            <Link to="/products" className="btn btn-primary btn-sm empty-btn">
               Browse everything
-            </button>
+            </Link>
           </div>
         )}
       </section>

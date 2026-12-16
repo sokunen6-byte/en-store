@@ -141,6 +141,25 @@
   flex-shrink: 0;
 }
 
+.enstore-tree-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: var(--en-success-soft, rgba(5, 150, 105, 0.12));
+  color: var(--en-success, #059669);
+  border: 1px solid rgba(5, 150, 105, 0.28);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.enstore-tree-leaf.is-appearing {
+  background: rgba(5, 150, 105, 0.04);
+}
+
 .enstore-tree-empty {
   padding: 14px 10px;
   text-align: center;
@@ -214,24 +233,30 @@ body.change-list #changelist-form .actions {
   margin-bottom: 0;
 }
 
-@media (min-width: 768px) {
-  body.change-list #changelist-form .results {
-    overflow-x: clip;
-  }
+body.change-list #changelist-form .results {
+  overflow: auto;
+  max-width: 100%;
+  max-height: max(
+    420px,
+    calc(
+      100vh - var(--enstore-chrome-h, 96px) - var(--enstore-sticky-top-h, 102px) -
+        var(--enstore-actions-h, 46px) - 76px
+    )
+  );
+}
 
-  body.change-list #result_list thead th {
-    position: sticky;
-    top: calc(var(--enstore-chrome-h, 88px) + var(--enstore-sticky-top-h, 102px) + var(--enstore-actions-h, 44px));
-    z-index: 30;
-    background: var(--darkened-bg, #f8fafc);
-    box-shadow: 0 1px 0 var(--hairline-color, #e5e7eb);
-  }
+body.change-list #result_list thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--darkened-bg, #f8fafc);
+  box-shadow: 0 1px 0 var(--hairline-color, #e5e7eb);
 }
 
 body.change-list .enstore-right-rail {
   order: 2;
-  flex: 0 0 245px;
-  margin-left: 24px;
+  flex: 0 0 214px;
+  margin-left: 18px;
   position: sticky;
   top: calc(var(--enstore-chrome-h, 88px) + 12px);
   align-self: flex-start;
@@ -403,14 +428,18 @@ body.change-list .enstore-right-rail #changelist-filter {
             const thumb = item.thumbnail_url
               ? `<img class="enstore-tree-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="">`
               : "";
+            const isAppearing = Boolean(item.is_appearing);
+            const rightLabel = isAppearing
+              ? `<span class="enstore-tree-pill">In Appearing</span>`
+              : `<span class="enstore-tree-action">Edit →</span>`;
             return (
-              `<a class="enstore-tree-leaf" href="${escapeHtml(item.url)}">` +
+              `<a class="enstore-tree-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(item.url)}">` +
               thumb +
               `<span class="enstore-tree-main">` +
               `<span class="enstore-tree-title">${highlightMatch(item.label, q)}</span>` +
               `<span class="enstore-tree-meta">${escapeHtml(item.meta)}</span>` +
               `</span>` +
-              `<span class="enstore-tree-action">Edit →</span>` +
+              rightLabel +
               `</a>`
             );
           })
@@ -433,14 +462,21 @@ body.change-list .enstore-right-rail #changelist-filter {
                 const thumb = p.thumbnail_url
                   ? `<img class="enstore-tree-thumb" src="${escapeHtml(p.thumbnail_url)}" alt="">`
                   : "";
+                const isAppearing = Boolean(p.is_appearing);
+                const rightLabel =
+                  modelName === "productimage"
+                    ? `<span class="enstore-tree-action">Filter →</span>`
+                    : isAppearing
+                      ? `<span class="enstore-tree-pill">In Appearing</span>`
+                      : `<span class="enstore-tree-action">Open →</span>`;
                 return (
-                  `<a class="enstore-tree-leaf" href="${escapeHtml(targetUrl)}">` +
+                  `<a class="enstore-tree-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(targetUrl)}">` +
                   thumb +
                   `<span class="enstore-tree-main">` +
                   `<span class="enstore-tree-title">${highlightMatch(p.name, q)}</span>` +
                   `<span class="enstore-tree-meta">$${escapeHtml(p.price)} · ${p.image_count} ${p.image_count === 1 ? "photo" : "photos"}</span>` +
                   `</span>` +
-                  `<span class="enstore-tree-action">${modelName === "productimage" ? "Filter →" : "Open →"}</span>` +
+                  rightLabel +
                   `</a>`
                 );
               })
@@ -548,14 +584,33 @@ body.change-list .enstore-right-rail #changelist-filter {
     const changelistForm = document.getElementById("changelist-form");
     if (!changelist || !formContainer || !changelistForm) return;
 
+    const resultsBox = changelistForm.querySelector(".results");
+    if (resultsBox) {
+      resultsBox.setAttribute("tabindex", "0");
+      resultsBox.setAttribute("role", "region");
+      resultsBox.setAttribute("aria-label", "Results table");
+    }
+
     // 1. Sticky top header wrapping title + search bar above actions
     const titleEl = document.querySelector("#content > h1");
     const toolbarEl = document.getElementById("toolbar");
-    if (titleEl || toolbarEl) {
+    const objectTools = document.querySelector("#content-main > .object-tools");
+    const filterEl = document.getElementById("changelist-filter");
+    const nativeSave = changelistForm.querySelector('input[name="_save"]');
+    const hasRightRail = Boolean(filterEl || nativeSave);
+
+    if (titleEl || toolbarEl || (!hasRightRail && objectTools)) {
       const stickyTop = document.createElement("div");
       stickyTop.className = "enstore-sticky-top";
       formContainer.insertBefore(stickyTop, formContainer.firstChild);
-      if (titleEl) stickyTop.appendChild(titleEl);
+
+      if (titleEl || (!hasRightRail && objectTools)) {
+        const titleRow = document.createElement("div");
+        titleRow.className = "enstore-sticky-title-row";
+        if (titleEl) titleRow.appendChild(titleEl);
+        if (!hasRightRail && objectTools) titleRow.appendChild(objectTools);
+        stickyTop.appendChild(titleRow);
+      }
       if (toolbarEl) stickyTop.appendChild(toolbarEl);
 
       const syncOffsets = () => {
@@ -575,12 +630,8 @@ body.change-list .enstore-right-rail #changelist-filter {
       window.addEventListener("resize", syncOffsets);
     }
 
-    // 2. Sticky right rail holding ADD button, Filter sidebar, and Update button
-    const objectTools = document.querySelector("#content-main > .object-tools");
-    const filterEl = document.getElementById("changelist-filter");
-    const nativeSave = changelistForm.querySelector('input[name="_save"]');
-
-    if (filterEl || nativeSave) {
+    // 2. Sticky right rail holding ADD button, Filter sidebar, and Save changes button
+    if (hasRightRail) {
       const rail = document.createElement("aside");
       rail.className = "enstore-right-rail";
       if (objectTools) rail.appendChild(objectTools);
@@ -590,7 +641,7 @@ body.change-list .enstore-right-rail #changelist-filter {
         const updateBtn = document.createElement("button");
         updateBtn.type = "button";
         updateBtn.className = "enstore-sticky-update-btn";
-        updateBtn.textContent = "Update";
+        updateBtn.textContent = "Save changes";
         updateBtn.addEventListener("click", () => {
           nativeSave.click();
         });
@@ -605,7 +656,7 @@ body.change-list .enstore-right-rail #changelist-filter {
             if (target.name) dirtySet.add(target.name);
             const count = dirtySet.size;
             updateBtn.classList.toggle("is-dirty", count > 0);
-            updateBtn.textContent = count > 0 ? `Update (${count} changed)` : "Update";
+            updateBtn.textContent = count > 0 ? `Save changes (${count})` : "Save changes";
           });
         }
       }
@@ -614,10 +665,126 @@ body.change-list .enstore-right-rail #changelist-filter {
     }
   }
 
+  function initAutocompleteSourceContext() {
+    const match = window.location.pathname.match(
+      /\/admin\/main\/(featuredgalleryproduct|landingfeaturedproduct)\/(\d+)\/change\//
+    );
+    if (!match || !window.django || !window.django.jQuery) return;
+    const sourcePk = match[2];
+    window.django.jQuery.ajaxPrefilter((options) => {
+      if (
+        options.url &&
+        options.url.includes("/admin/autocomplete/") &&
+        !options.url.includes("source_pk=")
+      ) {
+        options.url +=
+          (options.url.includes("?") ? "&" : "?") +
+          "source_pk=" +
+          encodeURIComponent(sourcePk);
+      }
+    });
+  }
+
+  function initLiveProductPreview() {
+    const previewEl = document.getElementById("enstore-product-preview");
+    const productSelect = document.getElementById("id_product");
+    if (!previewEl || !productSelect) return;
+
+    let previewSeq = 0;
+    let lastRenderedId = productSelect.value || "";
+
+    function renderPreview(info, renderedId) {
+      lastRenderedId = renderedId || "";
+      if (!info || !info.name) {
+        previewEl.innerHTML =
+          '<span class="enstore-live-preview-empty">Select a product above to preview its thumbnail</span>';
+        return;
+      }
+      const imgSrc = info.thumbnail_url || info.image_url || "";
+      const thumbHtml = imgSrc
+        ? `<div class="enstore-live-preview-thumb"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(info.name)}" /></div>`
+        : "";
+      const emptyNote = imgSrc
+        ? ""
+        : '<span class="enstore-live-preview-empty">No image uploaded yet</span>';
+      const priceHtml = info.price
+        ? `<span class="enstore-live-preview-price">$${escapeHtml(info.price)}</span>`
+        : "";
+      previewEl.innerHTML =
+        thumbHtml +
+        `<div class="enstore-live-preview-meta">` +
+        `<span class="enstore-live-preview-name">${escapeHtml(info.name)}</span>` +
+        priceHtml +
+        emptyNote +
+        `</div>`;
+    }
+
+    async function fetchAndRenderPreview(productId) {
+      const idStr = String(productId || "");
+      const seq = ++previewSeq;
+      if (!idStr) {
+        renderPreview(null, "");
+        return;
+      }
+      previewEl.classList.add("is-loading");
+      try {
+        const res = await fetch(
+          "/admin/product-preview/" + encodeURIComponent(idStr) + "/",
+          { credentials: "same-origin" }
+        );
+        if (!res.ok || seq !== previewSeq) return;
+        const data = await res.json();
+        if (seq !== previewSeq) return;
+        renderPreview(data, idStr);
+      } catch {
+        // Keep previous preview on transient network error
+      } finally {
+        if (seq === previewSeq) {
+          previewEl.classList.remove("is-loading");
+        }
+      }
+    }
+
+    if (window.django && window.django.jQuery) {
+      const $select = window.django.jQuery(productSelect);
+      $select.on("select2:select", (e) => {
+        const item = e && e.params && e.params.data;
+        const idStr = String((item && item.id) || productSelect.value || "");
+        if (item && (item.thumbnail_url !== undefined || item.image_url !== undefined)) {
+          previewSeq += 1;
+          renderPreview(
+            {
+              name: item.product_name || item.text,
+              price: item.price,
+              thumbnail_url: item.thumbnail_url,
+              image_url: item.image_url,
+            },
+            idStr
+          );
+        } else {
+          fetchAndRenderPreview(idStr);
+        }
+      });
+      $select.on("select2:clear", () => {
+        previewSeq += 1;
+        renderPreview(null, "");
+      });
+    }
+
+    productSelect.addEventListener("change", () => {
+      const idStr = String(productSelect.value || "");
+      if (idStr !== lastRenderedId) {
+        fetchAndRenderPreview(idStr);
+      }
+    });
+  }
+
   function boot() {
     initStickyChrome();
     initStickyChangelist();
     initAdminSearchTree();
+    initAutocompleteSourceContext();
+    initLiveProductPreview();
   }
 
   if (document.readyState === "loading") {

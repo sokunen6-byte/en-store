@@ -94,7 +94,7 @@ class ProductSerializer(serializers.ModelSerializer):
         return ProductImageSerializer(imgs, many=True, context=self.context).data
 
 
-# ── Gallery & Hero Serializers ────────────────────────────────
+# ── Gallery Serializers ───────────────────────────────────────
 
 class FeaturedGallerySerializer(serializers.ModelSerializer):
     product = ProductSerializer(read_only=True)
@@ -102,14 +102,6 @@ class FeaturedGallerySerializer(serializers.ModelSerializer):
     class Meta:
         model = models.FeaturedGalleryProduct
         fields = ("order", "product")
-
-
-class HeroFeaturedSerializer(serializers.ModelSerializer):
-    product = ProductSerializer(read_only=True)
-
-    class Meta:
-        model = models.HeroFeaturedProduct
-        fields = ("id", "order", "badge", "product")
 
 
 # ── Basket (Cart) Serializers ─────────────────────────────────
