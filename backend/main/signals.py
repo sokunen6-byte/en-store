@@ -15,28 +15,41 @@ logger = logging.getLogger(__name__)
 
 @receiver(pre_save, sender=ProductImage)
 def generate_thumbnail(sender, instance, **kwargs):
-    logger.info("Generating thumbnail for product %d", instance.product.id)
-    image = Image.open(instance.image)
-    has_alpha = image.mode in ("RGBA", "LA") or (
-        image.mode == "P" and "transparency" in image.info
-    )
-    if has_alpha:
-        image = image.convert("RGBA")
-        fmt = "PNG"
-        base, _ = os.path.splitext(instance.image.name)
-        thumb_name = f"{base}.png"
-    else:
-        image = image.convert("RGB")
-        fmt = "JPEG"
-        thumb_name = instance.image.name
-    image.thumbnail(THUMBNAIL_SIZE, Image.LANCZOS)
-    temp_thumb = BytesIO()
-    image.save(temp_thumb, fmt)
-    temp_thumb.seek(0)
-    # set save=False, otherwise it will run in an infinite loop
-    instance.thumbnail.save(
-        thumb_name,
-        ContentFile(temp_thumb.read()),
-        save=False,
-    )
-    temp_thumb.close()
+    if not instance.image:
+        return
+
+    logger.info("Generating thumbnail for product %s", instance.product_id)
+
+    instance.image.open("rb")
+    if hasattr(instance.image, "seek"):
+        instance.image.seek(0)
+    raw_bytes = instance.image.read()
+    # Rewind the stream so cloud storage backends (e.g. Cloudinary) upload the full file
+    if hasattr(instance.image, "seek"):
+        instance.image.seek(0)
+
+    with Image.open(BytesIO(raw_bytes)) as image:
+        has_alpha = image.mode in ("RGBA", "LA") or (
+            image.mode == "P" and "transparency" in image.info
+        )
+        base_name = os.path.basename(instance.image.name)
+        if has_alpha:
+            image = image.convert("RGBA")
+            fmt = "PNG"
+            base, _ = os.path.splitext(base_name)
+            thumb_name = f"{base}.png"
+        else:
+            image = image.convert("RGB")
+            fmt = "JPEG"
+            thumb_name = base_name
+        image.thumbnail(THUMBNAIL_SIZE, Image.LANCZOS)
+        temp_thumb = BytesIO()
+        image.save(temp_thumb, fmt)
+        temp_thumb.seek(0)
+        # set save=False, otherwise it will run in an infinite loop
+        instance.thumbnail.save(
+            thumb_name,
+            ContentFile(temp_thumb.read()),
+            save=False,
+        )
+        temp_thumb.close()
