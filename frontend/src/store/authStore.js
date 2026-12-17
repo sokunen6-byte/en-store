@@ -9,6 +9,8 @@ export const useAuthStore = create((set) => ({
   loading: false,
   error: null,
 
+  clearError: () => set({ error: null }),
+
   login: async (email, password, rememberMe = false) => {
     set({ loading: true, error: null });
     try {
@@ -44,9 +46,12 @@ export const useAuthStore = create((set) => ({
         .getState()
         .login(userData.email, userData.password, true);
     } catch (err) {
+      const data = err.response?.data;
       const msg =
-        err.response?.data?.email?.[0] ||
-        err.response?.data?.detail ||
+        data?.password?.[0] ||
+        data?.email?.[0] ||
+        data?.first_name?.[0] ||
+        data?.detail ||
         "Registration failed. Please try again.";
       set({ error: msg, loading: false });
       return { success: false, error: msg };

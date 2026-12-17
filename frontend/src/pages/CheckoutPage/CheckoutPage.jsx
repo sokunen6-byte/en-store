@@ -23,7 +23,7 @@ const _pageRoot = styles.pageRoot;
 
 export default function CheckoutPage() {
   const { isAuthenticated, user } = useAuthStore();
-  const { cart, clearCart } = useCartStore();
+  const { cart, loading: cartLoading, fetchCart, clearCart } = useCartStore();
   const navigate = useNavigate();
 
   const [addresses, setAddresses] = useState([]);
@@ -55,11 +55,25 @@ export default function CheckoutPage() {
     country: "cam",
   });
 
+  const checkoutUserName = user?.first_name
+    ? `${user.first_name} ${user.last_name || ""}`.trim().toUpperCase()
+    : "";
+  const [syncedUserName, setSyncedUserName] = useState(checkoutUserName);
+  if (checkoutUserName && checkoutUserName !== syncedUserName) {
+    setSyncedUserName(checkoutUserName);
+    setCardData((prev) => ({
+      ...prev,
+      name: prev.name || checkoutUserName,
+    }));
+  }
+
   useEffect(() => {
     if (!isAuthenticated) {
       navigate("/login?redirect=/checkout");
       return;
     }
+
+    fetchCart();
 
     async function loadAddresses() {
       try {
@@ -75,7 +89,7 @@ export default function CheckoutPage() {
       }
     }
     loadAddresses();
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, fetchCart]);
 
   const handleCreateAddress = async (e) => {
     e.preventDefault();
@@ -137,6 +151,21 @@ export default function CheckoutPage() {
 
     executeOrderCreation();
   };
+
+  if (cartLoading && !cart) {
+    return (
+      <div className="container-page py-16">
+        <div className="mb-8 h-10 w-56 animate-pulse rounded-xl bg-(--bg-surface-elevated)" />
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <div className="skeleton h-48 rounded-[1.4rem]" />
+            <div className="skeleton h-48 rounded-[1.4rem]" />
+          </div>
+          <div className="skeleton h-80 rounded-[1.4rem]" />
+        </div>
+      </div>
+    );
+  }
 
   if (!cart || cart.lines?.length === 0) {
     return (

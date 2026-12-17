@@ -1,0 +1,48 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}Signed out | EnStore Admin{% endblock %}
+
+{% block bodyclass %}{{ block.super }} enstore-auth-page enstore-auth-logout{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="enstore-auth-shell">
+  <div class="enstore-auth-card enstore-auth-card--centered">
+    <div class="enstore-auth-head enstore-auth-head--centered">
+      <div class="enstore-auth-medallion enstore-auth-medallion--success" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </div>
+      <span class="enstore-auth-eyebrow">Session Ended</span>
+      <h1 class="enstore-auth-title">You’ve signed out</h1>
+      <p class="enstore-auth-sub">
+        Your EnStore Admin session has ended safely. Sign back in anytime to manage products, categories, and customer orders.
+      </p>
+    </div>
+
+    <div class="enstore-auth-actions">
+      <a href="{% url 'admin:index' %}" class="enstore-auth-btn enstore-auth-btn--primary">
+        <span>Sign in again</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/>
+        </svg>
+      </a>
+      <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-auth-btn enstore-auth-btn--ghost">
+        <span>Open storefront ↗</span>
+      </a>
+    </div>
+
+    <div class="enstore-auth-footer enstore-auth-footer--centered">
+      <span class="enstore-auth-foot-note">EnStore Store Control Center · Protected Staff Session</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

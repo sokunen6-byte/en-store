@@ -26,7 +26,7 @@ export default function ProductCard({ product }) {
     }
     if (adding || !product.in_stock) return;
     setAdding(true);
-    const ok = await addToCart(product.id, 1);
+    const { ok, error } = await addToCart(product.id, 1);
     setAdding(false);
     if (ok) {
       setAdded(true);
@@ -40,7 +40,7 @@ export default function ProductCard({ product }) {
       );
       setTimeout(() => setAdded(false), 1600);
     } else {
-      toast.error("Could not add item", "Please try again in a moment.");
+      toast.error("Could not add item", error || "Please try again in a moment.");
     }
   };
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronRight, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { AlertCircle, ChevronRight, RefreshCw, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import api from "../../services/api";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
@@ -19,6 +19,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState(urlSearch);
   const [sort, setSort] = useState("default");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const searchBoxRef = useRef(null);
 
@@ -42,6 +43,7 @@ export default function ProductsPage() {
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = {};
       if (selectedTag !== "all") params.tag = selectedTag;
@@ -53,6 +55,7 @@ export default function ProductsPage() {
       setProducts(res.data);
     } catch (err) {
       console.error("Failed to load products:", err);
+      setError("We couldn't load the catalogue. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -242,6 +245,27 @@ export default function ProductsPage() {
           {[...Array(8)].map((_, i) => (
             <SkeletonCard key={i} />
           ))}
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="surface-card flex flex-col items-center justify-center rounded-[1.75rem] border-dashed px-6 py-24 text-center"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
+            <AlertCircle className="h-7 w-7" />
+          </span>
+          <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
+            Unable to load products
+          </h2>
+          <p className="mt-2 max-w-sm text-sm text-(--text-muted)">{error}</p>
+          <button
+            type="button"
+            onClick={fetchProducts}
+            className="btn btn-primary mt-6"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </button>
         </div>
       ) : products.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">

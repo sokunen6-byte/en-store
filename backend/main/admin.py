@@ -449,7 +449,7 @@ class ProductImageAdmin(admin.ModelAdmin):
     gallery_grid_tag.short_description = "Angles / Images (Click to edit)"
 
     def product_summary(self, obj):
-        count = obj.product.productimage_set.count()
+        count = len(obj.product.productimage_set.all())
         product_url = reverse("admin:main_product_change", args=[obj.product_id])
         return format_html(
             '<div style="display:flex;flex-direction:column;gap:6px;">'
@@ -751,7 +751,7 @@ class OrderAdmin(admin.ModelAdmin):
     order_code.admin_order_field = "id"
 
     def items_summary(self, obj):
-        count = obj.lines.count()
+        count = len(obj.lines.all())
         return format_html(
             '<span class="enstore-pill enstore-pill--neutral">{} {}</span>',
             count,
@@ -760,7 +760,13 @@ class OrderAdmin(admin.ModelAdmin):
     items_summary.short_description = "Items"
 
     def order_total(self, obj):
-        total = sum((line.product.price for line in obj.lines.all()), 0)
+        total = sum(
+            (
+                line.unit_price if line.unit_price is not None else line.product.price
+                for line in obj.lines.all()
+            ),
+            0,
+        )
         return format_html('<span class="enstore-price">${}</span>', f"{total:.2f}")
     order_total.short_description = "Total"
 

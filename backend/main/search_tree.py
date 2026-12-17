@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from urllib.parse import urlencode
 from django.db.models import Count, Q
 from django.urls import reverse
 from . import models
@@ -42,7 +43,7 @@ def _serialize_product_node(
             node["admin_url"] = section_edit_urls[product.id]
         else:
             node["admin_url"] = reverse("admin:main_product_change", args=[product.id])
-        node["images_url"] = f"{reverse('admin:main_productimage_changelist')}?q={product.name}"
+        node["images_url"] = f"{reverse('admin:main_productimage_changelist')}?{urlencode({'q': product.name})}"
     return node
 
 
@@ -82,7 +83,10 @@ def build_product_tree(
 
     grouped = OrderedDict()
     for product in products:
-        tags = list(product.tags.filter(active=True).order_by("name"))
+        tags = sorted(
+            (t for t in product.tags.all() if t.active),
+            key=lambda t: t.name,
+        )
         # If query matches specific tag(s), prefer placing under that tag branch
         matched_tags = [t for t in tags if q and q.lower() in t.name.lower()] if q else []
         primary = matched_tags[0] if matched_tags else (tags[0] if tags else None)

@@ -29,6 +29,8 @@ export default function SearchSuggestTree({
 }) {
   const [data, setData] = useState({ query: "", tree: [], categories: [] });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [collapsed, setCollapsed] = useState({});
 
   useEffect(() => {
@@ -38,6 +40,7 @@ export default function SearchSuggestTree({
 
     const timer = setTimeout(async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await api.get("/products/suggest/", {
           params: trimmed ? { q: trimmed } : {},
@@ -48,6 +51,7 @@ export default function SearchSuggestTree({
       } catch {
         if (!cancelled) {
           setData({ query: trimmed, tree: [], categories: [] });
+          setError("Could not load suggestions.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -58,7 +62,7 @@ export default function SearchSuggestTree({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open]);
+  }, [query, open, retryCount]);
 
   if (!open) return null;
 
@@ -77,9 +81,22 @@ export default function SearchSuggestTree({
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--border-strong) border-t-(--accent-highlight)" />
           <span>Searching catalogue tree…</span>
         </div>
+      ) : error ? (
+        <div role="alert" className={styles.emptyState}>
+          <span>{error}</span>{" "}
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="ml-1 font-bold text-(--accent-highlight) hover:underline"
+          >
+            Try again
+          </button>
+        </div>
       ) : !hasTree && !hasCategories ? (
         <div className={styles.emptyState}>
-          No matching products or categories for &ldquo;{trimmed}&rdquo;
+          {trimmed
+            ? <>No matching products or categories for &ldquo;{trimmed}&rdquo;</>
+            : "No suggestions available right now."}
         </div>
       ) : (
         <div className={styles.treeBody}>

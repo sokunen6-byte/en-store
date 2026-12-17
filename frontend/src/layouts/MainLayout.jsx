@@ -12,7 +12,7 @@ export default function MainLayout() {
     <div className="main-layout transition-colors duration-200">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-(--accent-cta) focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-(--accent-cta-text)"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-(--accent-cta) focus:px-5 focus:py-3 focus:text-sm focus:font-bold focus:text-(--accent-cta-text)"
       >
         Skip to content
       </a>

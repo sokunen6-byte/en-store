@@ -52,6 +52,7 @@ export default function CartPage() {
   // Saved addresses list for optional quick-fill
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [activeAddressId, setActiveAddressId] = useState(null);
+  const [addressDirty, setAddressDirty] = useState(true);
 
   // Delivery Form State (Direct Inputs filled by user)
   const [deliveryForm, setDeliveryForm] = useState({
@@ -85,6 +86,29 @@ export default function CartPage() {
     setCardData((prev) => ({ ...prev, [field]: val }));
   };
 
+  const updateDeliveryField = (field, value) => {
+    setDeliveryForm((prev) => ({ ...prev, [field]: value }));
+    setAddressDirty(true);
+  };
+
+  // Sync user profile fields once user loads asynchronously (e.g., on page reload)
+  const userKey = user ? `${user.id || ""}|${user.email || ""}|${userFullName}` : "";
+  const [syncedUserKey, setSyncedUserKey] = useState(userKey);
+  if (user && userKey !== syncedUserKey) {
+    setSyncedUserKey(userKey);
+    setDeliveryForm((prev) => ({
+      ...prev,
+      fullName: prev.fullName || userFullName,
+      email: prev.email || user.email || "",
+    }));
+    if (userFullName) {
+      setCardData((prev) => ({
+        ...prev,
+        name: prev.name || userFullName.toUpperCase(),
+      }));
+    }
+  }
+
   // Initial cart fetch
   useEffect(() => {
     fetchCart();
@@ -117,11 +141,13 @@ export default function CartPage() {
     const addrId = e.target.value;
     if (!addrId) {
       setActiveAddressId(null);
+      setAddressDirty(true);
       return;
     }
     const found = savedAddresses.find((a) => String(a.id) === String(addrId));
     if (found) {
       setActiveAddressId(found.id);
+      setAddressDirty(false);
       setDeliveryForm((prev) => ({
         ...prev,
         fullName: found.name || prev.fullName,
@@ -214,30 +240,34 @@ export default function CartPage() {
       }
     }
 
-    // Save/create address and proceed with checkout
+    // Save/create address (reusing unchanged saved address) and proceed with checkout
     setPlacingOrder(true);
     setOrderError(null);
     try {
-      const addressPayload = {
-        name: `${fullName.trim()}${phone.trim() ? ` (${phone.trim()})` : ""}`.slice(0, 60),
-        address1: streetAddress.trim().slice(0, 60),
-        address2: [
-          deliveryForm.sangkat.trim() ? `Sangkat ${deliveryForm.sangkat.trim()}` : null,
-          deliveryForm.district.trim() ? `Khan ${deliveryForm.district.trim()}` : null,
-          deliveryForm.buildingUnit.trim() ? `Unit: ${deliveryForm.buildingUnit.trim()}` : null,
-          deliveryForm.deliveryNotes.trim() ? `Note: ${deliveryForm.deliveryNotes.trim()}` : null,
-        ]
-          .filter(Boolean)
-          .join(", ")
-          .slice(0, 60),
-        city: city.trim().slice(0, 60),
-        zip_code: (deliveryForm.postalCode.trim() || "12000").slice(0, 12),
-        country: "cam",
-      };
+      let targetAddressId = activeAddressId;
+      if (!targetAddressId || addressDirty) {
+        const addressPayload = {
+          name: `${fullName.trim()}${phone.trim() ? ` (${phone.trim()})` : ""}`.slice(0, 60),
+          address1: streetAddress.trim().slice(0, 60),
+          address2: [
+            deliveryForm.sangkat.trim() ? `Sangkat ${deliveryForm.sangkat.trim()}` : null,
+            deliveryForm.district.trim() ? `Khan ${deliveryForm.district.trim()}` : null,
+            deliveryForm.buildingUnit.trim() ? `Unit: ${deliveryForm.buildingUnit.trim()}` : null,
+            deliveryForm.deliveryNotes.trim() ? `Note: ${deliveryForm.deliveryNotes.trim()}` : null,
+          ]
+            .filter(Boolean)
+            .join(", ")
+            .slice(0, 60),
+          city: city.trim().slice(0, 60),
+          zip_code: (deliveryForm.postalCode.trim() || "12000").slice(0, 12),
+          country: "cam",
+        };
 
-      const addrRes = await api.post("/addresses/", addressPayload);
-      const newAddressId = addrRes.data.id;
-      setActiveAddressId(newAddressId);
+        const addrRes = await api.post("/addresses/", addressPayload);
+        targetAddressId = addrRes.data.id;
+        setActiveAddressId(targetAddressId);
+        setAddressDirty(false);
+      }
 
       if (paymentMethod === "khqr") {
         setPlacingOrder(false);
@@ -245,7 +275,7 @@ export default function CartPage() {
         return;
       }
 
-      await executeOrderCreation(newAddressId);
+      await executeOrderCreation(targetAddressId);
     } catch (err) {
       console.error("Failed to prepare address/order:", err);
       const msg =
@@ -292,14 +322,14 @@ export default function CartPage() {
             Sign in to start ordering
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-(--text-muted)">
-            You are currently browsing EnShop as a guest. To add pieces to your bag and place an order, please sign in with your account or register if you are new.
+            You are currently browsing EnStore as a guest. To add pieces to your bag and place an order, please sign in with your account or register if you are new.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link to="/login?redirect=/cart" className="btn btn-primary">
               <LogIn className="h-4 w-4" />
               Sign in to account
             </Link>
-            <Link to="/register?redirect=/cart" className="btn btn-secondary">
+            <Link to="/register?redirect=/cart" className="btn btn-outline">
               <UserPlus className="h-4 w-4" />
               Create new account
             </Link>
@@ -445,7 +475,11 @@ export default function CartPage() {
                     <div className="flex items-center justify-between gap-4 border-t border-(--border-subtle) pt-3 sm:justify-end sm:border-0 sm:pt-0">
                       <div className="flex items-center rounded-full border border-(--border-subtle) bg-(--bg-surface) p-1">
                         <button
-                          onClick={() => updateQuantity(line.id, line.quantity - 1)}
+                          type="button"
+                          onClick={async () => {
+                            const { ok, error } = await updateQuantity(line.id, line.quantity - 1);
+                            if (!ok) toast.error("Update failed", error);
+                          }}
                           disabled={line.quantity <= 1}
                           aria-label="Decrease quantity"
                           className="flex h-7 w-7 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) disabled:opacity-30 cursor-pointer"
@@ -456,7 +490,11 @@ export default function CartPage() {
                           {line.quantity}
                         </span>
                         <button
-                          onClick={() => updateQuantity(line.id, line.quantity + 1)}
+                          type="button"
+                          onClick={async () => {
+                            const { ok, error } = await updateQuantity(line.id, line.quantity + 1);
+                            if (!ok) toast.error("Update failed", error);
+                          }}
                           aria-label="Increase quantity"
                           className="flex h-7 w-7 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) cursor-pointer"
                         >
@@ -469,12 +507,17 @@ export default function CartPage() {
                       </span>
 
                       <button
-                        onClick={() => {
-                          removeFromCart(line.id);
-                          toast.info(
-                            "Removed from cart",
-                            `"${line.product?.name || "Item"}" was removed from your basket.`
-                          );
+                        type="button"
+                        onClick={async () => {
+                          const { ok, error } = await removeFromCart(line.id);
+                          if (ok) {
+                            toast.info(
+                              "Removed from cart",
+                              `"${line.product?.name || "Item"}" was removed from your basket.`
+                            );
+                          } else {
+                            toast.error("Could not remove item", error);
+                          }
                         }}
                         title="Remove item"
                         aria-label={`Remove ${product?.name || "item"}`}
@@ -543,7 +586,7 @@ export default function CartPage() {
                   <Link to="/login?redirect=/cart" className="btn btn-primary btn-sm">
                     Log in
                   </Link>
-                  <Link to="/register?redirect=/cart" className="btn btn-secondary btn-sm">
+                  <Link to="/register?redirect=/cart" className="btn btn-outline btn-sm">
                     Sign up
                   </Link>
                 </div>
@@ -571,9 +614,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="e.g. Sokha Ronal"
                         value={deliveryForm.fullName}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, fullName: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("fullName", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -592,9 +633,7 @@ export default function CartPage() {
                           type="tel"
                           placeholder="12 345 678"
                           value={deliveryForm.phone}
-                          onChange={(e) =>
-                            setDeliveryForm({ ...deliveryForm, phone: e.target.value })
-                          }
+                          onChange={(e) => updateDeliveryField("phone", e.target.value)}
                           className="delivery-input phone-input"
                         />
                       </div>
@@ -638,7 +677,7 @@ export default function CartPage() {
                       <ProvinceCombobox
                         value={deliveryForm.city}
                         onChange={(selectedCity) =>
-                          setDeliveryForm((prev) => ({ ...prev, city: selectedCity }))
+                          updateDeliveryField("city", selectedCity)
                         }
                       />
                     </div>
@@ -654,9 +693,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="e.g. Chamkar Mon, Sen Sok, Daun Penh"
                         value={deliveryForm.district}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, district: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("district", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -672,9 +709,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="e.g. BKK 1, Tuol Tum Poung, Phsar Thmey"
                         value={deliveryForm.sangkat}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, sangkat: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("sangkat", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -689,9 +724,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="12000"
                         value={deliveryForm.postalCode}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, postalCode: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("postalCode", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -717,9 +750,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="House #28, Street 302, near Russian Market"
                         value={deliveryForm.streetAddress}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, streetAddress: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("streetAddress", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -733,9 +764,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="e.g. 4th Fl, Rm 402"
                         value={deliveryForm.buildingUnit}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, buildingUnit: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("buildingUnit", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -760,9 +789,7 @@ export default function CartPage() {
                         type="text"
                         placeholder="e.g. Opposite Brown Coffee, call 10 mins before arrival"
                         value={deliveryForm.deliveryNotes}
-                        onChange={(e) =>
-                          setDeliveryForm({ ...deliveryForm, deliveryNotes: e.target.value })
-                        }
+                        onChange={(e) => updateDeliveryField("deliveryNotes", e.target.value)}
                         className="delivery-input"
                       />
                     </div>
@@ -908,7 +935,8 @@ export default function CartPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsQRModalOpen(true)}
+                  onClick={handleProceedPayment}
+                  disabled={placingOrder}
                   className="btn btn-outline btn-sm text-xs font-bold cursor-pointer"
                 >
                   <QrCode className="h-3.5 w-3.5 mr-1" />
@@ -973,8 +1001,8 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between text-(--text-muted)">
                   <span>Estimated delivery</span>
-                  <span className="font-bold text-(--success)">
-                    {remaining > 0 ? "$0.00 (Standard)" : "Free"}
+                  <span className={`font-bold ${remaining > 0 ? "text-(--text-primary)" : "text-(--success)"}`}>
+                    {remaining > 0 ? "Standard" : "Free"}
                   </span>
                 </div>
                 <div className="flex justify-between text-(--text-muted)">

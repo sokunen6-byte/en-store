@@ -1,18 +1,47 @@
-from rest_framework import serializers
+from datetime import timedelta
+from PIL import Image, UnidentifiedImageError
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password as django_validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
 from main import models
 
 User = get_user_model()
 
+MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+
 
 # ── Auth & User Serializers ───────────────────────────────────
 
+class RememberMeTokenObtainPairSerializer(TokenObtainPairSerializer):
+    remember_me = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        remember_me = attrs.pop("remember_me", False)
+        data = TokenObtainSerializer.validate(self, attrs)
+        refresh = self.get_token(self.user)
+        if remember_me:
+            refresh.set_exp(lifetime=timedelta(days=30))
+        data["refresh"] = str(refresh)
+        data["access"] = str(refresh.access_token)
+        return data
+
+
 class UserRegistrationSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=6)
+    password = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
         fields = ("id", "email", "first_name", "last_name", "password")
+
+    def validate_password(self, value):
+        try:
+            django_validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
 
     def create(self, validated_data):
         user = User.objects.create_user(
@@ -40,6 +69,31 @@ class ProductTagSerializer(serializers.ModelSerializer):
 
 
 # ── Product Image & Product Serializers ───────────────────────
+
+class ProductImageUploadSerializer(serializers.Serializer):
+    image = serializers.ImageField()
+
+    def validate_image(self, value):
+        if value.size > MAX_UPLOAD_IMAGE_BYTES:
+            raise serializers.ValidationError("Image file size must be 5 MB or less.")
+        try:
+            if hasattr(value, "seek"):
+                value.seek(0)
+            with Image.open(value) as img:
+                fmt = (img.format or "").upper()
+                if fmt not in ALLOWED_IMAGE_FORMATS:
+                    raise serializers.ValidationError(
+                        "Unsupported image format. Allowed formats: JPEG, PNG, WEBP."
+                    )
+                img.verify()
+            if hasattr(value, "seek"):
+                value.seek(0)
+        except serializers.ValidationError:
+            raise
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
+            raise serializers.ValidationError("Upload a valid image file.")
+        return value
+
 
 class ProductImageSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
@@ -106,6 +160,20 @@ class FeaturedGallerySerializer(serializers.ModelSerializer):
 
 # ── Basket (Cart) Serializers ─────────────────────────────────
 
+class BasketAddItemSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=1, max_value=99, default=1)
+
+
+class BasketItemUpdateSerializer(serializers.Serializer):
+    quantity = serializers.IntegerField(min_value=0, max_value=99)
+
+
+class CheckoutSerializer(serializers.Serializer):
+    billing_address_id = serializers.IntegerField(min_value=1)
+    shipping_address_id = serializers.IntegerField(min_value=1)
+
+
 class BasketLineSerializer(serializers.ModelSerializer):
     product = ProductSerializer(read_only=True)
     product_id = serializers.PrimaryKeyRelatedField(
@@ -155,11 +223,16 @@ class AddressSerializer(serializers.ModelSerializer):
 
 class OrderLineSerializer(serializers.ModelSerializer):
     product = ProductSerializer(read_only=True)
+    unit_price = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
 
     class Meta:
         model = models.OrderLine
-        fields = ("id", "product", "status", "status_display")
+        fields = ("id", "product", "unit_price", "status", "status_display")
+
+    def get_unit_price(self, obj):
+        price = obj.unit_price if obj.unit_price is not None else obj.product.price
+        return f"{price:.2f}"
 
 
 class OrderSerializer(serializers.ModelSerializer):
