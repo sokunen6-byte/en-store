@@ -13,7 +13,83 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 {% include "admin/search_tree_assets.html" %}
-<link rel="stylesheet" href="{% static 'admin/enstore_admin.css' %}?v=7" />
+<link rel="stylesheet" href="{% static 'admin/enstore_admin.css' %}?v=12" />
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("div.breadcrumbs").forEach(function (bc) {
+      if (bc.dataset.enEnhanced === "1") return;
+      var items = [];
+      bc.childNodes.forEach(function (node) {
+        if (node.nodeType === 1 && node.tagName === "A") {
+          var label = (node.textContent || "").trim();
+          if (label) {
+            items.push({ href: node.getAttribute("href"), label: label, isLink: true });
+          }
+        } else if (node.nodeType === 3) {
+          var parts = (node.textContent || "").split(/\u203a|›/);
+          parts.forEach(function (part) {
+            var clean = part.replace(/\s+/g, " ").trim();
+            if (clean) {
+              items.push({ href: null, label: clean, isLink: false });
+            }
+          });
+        }
+      });
+      if (!items.length) return;
+
+      var ol = document.createElement("ol");
+      ol.className = "en-bc-list";
+
+      items.forEach(function (item, idx) {
+        var li = document.createElement("li");
+        li.className = "en-bc-item";
+        var isFirst = idx === 0;
+        var isLast = idx === items.length - 1;
+        var a = document.createElement("a");
+
+        if (isLast && !item.isLink) {
+          a.href = "#content-start";
+          a.className = "en-bc-current";
+          a.setAttribute("aria-current", "page");
+          var dot = document.createElement("span");
+          dot.className = "en-bc-current-dot";
+          dot.setAttribute("aria-hidden", "true");
+          a.appendChild(dot);
+          var txt = document.createElement("span");
+          txt.textContent = item.label;
+          a.appendChild(txt);
+        } else {
+          a.href = item.href || "#";
+          a.className = isFirst ? "en-bc-link en-bc-home" : "en-bc-link";
+          if (isLast) {
+            a.setAttribute("aria-current", "page");
+          }
+          if (isFirst) {
+            var iconWrap = document.createElement("span");
+            iconWrap.className = "en-bc-home-icon";
+            iconWrap.setAttribute("aria-hidden", "true");
+            iconWrap.innerHTML =
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M3 10.5 12 3l9 7.5"></path>' +
+              '<path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>' +
+              "</svg>";
+            a.appendChild(iconWrap);
+          }
+          var labelSpan = document.createElement("span");
+          labelSpan.textContent = item.label;
+          a.appendChild(labelSpan);
+        }
+
+        li.appendChild(a);
+        ol.appendChild(li);
+      });
+
+      bc.textContent = "";
+      bc.appendChild(ol);
+      bc.dataset.enEnhanced = "1";
+    });
+  });
+</script>
 {% endblock %}
 
 {% block branding %}
@@ -34,14 +110,32 @@
     {{ block.super }}
   {% else %}
     <div id="user-tools" class="enstore-anon-tools">
-      <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-open-store">Open Store ↗</a>
+      <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-open-store">
+        <span>Open Store</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 11 11 5M6 5h5v5"></path>
+        </svg>
+      </a>
       {% include "admin/color_theme_toggle.html" %}
     </div>
   {% endif %}
 {% endblock %}
 
+{% block welcome-msg %}
+  <span class="enstore-user-chip" title="{{ user.get_username }}">
+    <span class="enstore-user-avatar" aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span>
+    <span class="enstore-user-name">{% firstof user.get_short_name user.get_username %}</span>
+  </span>
+  <span class="enstore-header-divider" aria-hidden="true"></span>
+{% endblock %}
+
 {% block userlinks %}
-  <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-open-store">Open Store ↗</a>
+  <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-open-store">
+    <span>Open Store</span>
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 11 11 5M6 5h5v5"></path>
+    </svg>
+  </a>
   {% if user.is_active and user.is_staff %}
     {% url 'django-admindocs-docroot' as docsroot %}
     {% if docsroot %}
@@ -49,11 +143,24 @@
     {% endif %}
   {% endif %}
   {% if user.has_usable_password %}
-    <a href="{% url 'admin:password_change' %}">Password</a>
+    <a href="{% url 'admin:password_change' %}" class="enstore-header-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+      </svg>
+      <span>Password</span>
+    </a>
   {% endif %}
   <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
     {% csrf_token %}
-    <button type="submit">Log out</button>
+    <button type="submit" class="enstore-header-btn enstore-logout-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+      <span>Log out</span>
+    </button>
   </form>
   {% include "admin/color_theme_toggle.html" %}
 {% endblock %}

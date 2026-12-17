@@ -16,6 +16,7 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 from main import models as main_models
 from main.admin import ProductAutocompleteJsonView
+from main.dashboard_metrics import build_dashboard_metrics
 from main.search_tree import build_admin_search_tree
 
 
@@ -55,6 +56,12 @@ def admin_search_tree_view(request):
 
 
 @staff_member_required
+def admin_dashboard_metrics_view(request):
+    range_key = request.GET.get("range", "monthly").strip().lower()
+    return JsonResponse(build_dashboard_metrics(range_key))
+
+
+@staff_member_required
 def admin_product_preview_view(request, product_id):
     product = get_object_or_404(
         main_models.Product.objects.prefetch_related("productimage_set"),
@@ -90,6 +97,7 @@ urlpatterns = [
     path("favicon.ico", favicon_view, name="favicon"),
     path("api/health/", api_root_status, name="api_health"),
     path("admin/search-tree/", admin_search_tree_view, name="admin_search_tree"),
+    path("admin/dashboard-metrics/", admin_dashboard_metrics_view, name="admin_dashboard_metrics"),
     path(
         "admin/product-preview/<int:product_id>/",
         admin_product_preview_view,
