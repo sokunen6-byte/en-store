@@ -1,0 +1,153 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}Sign in | EnStore Admin{% endblock %}
+
+{% block bodyclass %}{{ block.super }} enstore-auth-page enstore-auth-login{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="enstore-auth-shell">
+  <div class="enstore-auth-card">
+    <div class="enstore-auth-head">
+      <div class="enstore-auth-medallion enstore-auth-medallion--amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          <circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <span class="enstore-auth-eyebrow">Staff Portal</span>
+      <h1 class="enstore-auth-title">Sign in to EnStore</h1>
+      <p class="enstore-auth-sub">Enter your staff credentials to manage products, categories, and orders.</p>
+    </div>
+
+    {% if form.errors and not form.non_field_errors %}
+      <div class="enstore-auth-alert" role="alert">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>
+        <span>{% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}</span>
+      </div>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+      {% for error in form.non_field_errors %}
+        <div class="enstore-auth-alert" role="alert">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>
+          <span>{{ error }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if user.is_authenticated %}
+      <div class="enstore-auth-alert" role="alert">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"/></svg>
+        <span>
+          {% blocktranslate trimmed %}
+            You are signed in as {{ username }}, but do not have staff permission to access this page. Sign in with an authorized admin account below.
+          {% endblocktranslate %}
+        </span>
+      </div>
+    {% endif %}
+
+    <form action="{{ app_path }}" method="post" id="login-form" class="enstore-auth-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}" />
+
+      <div class="enstore-auth-field">
+        <label for="{{ form.username.id_for_label }}" class="enstore-auth-label">Email address</label>
+        <input
+          type="email"
+          name="{{ form.username.html_name }}"
+          id="{{ form.username.id_for_label }}"
+          value="{{ form.username.value|default:'' }}"
+          class="enstore-auth-input{% if form.username.errors %} is-invalid{% endif %}"
+          autocomplete="username"
+          spellcheck="false"
+          autocapitalize="none"
+          enterkeyhint="next"
+          placeholder="admin@enstore.com"
+          required
+          autofocus
+        />
+        {% if form.username.errors %}
+          <div class="enstore-auth-field-error">{{ form.username.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="enstore-auth-field">
+        <div class="enstore-auth-label-row">
+          <label for="{{ form.password.id_for_label }}" class="enstore-auth-label">Password</label>
+          {% url 'admin_password_reset' as password_reset_url %}
+          {% if password_reset_url %}
+            <a href="{{ password_reset_url }}" class="enstore-auth-inline-link">Forgot password?</a>
+          {% endif %}
+        </div>
+        <div class="enstore-auth-pw-wrap">
+          <input
+            type="password"
+            name="{{ form.password.html_name }}"
+            id="{{ form.password.id_for_label }}"
+            class="enstore-auth-input enstore-auth-input--pw{% if form.password.errors %} is-invalid{% endif %}"
+            autocomplete="current-password"
+            enterkeyhint="done"
+            placeholder="Enter your password"
+            required
+          />
+          <button
+            type="button"
+            class="enstore-pw-toggle"
+            data-target="{{ form.password.id_for_label }}"
+            aria-label="Show password"
+            aria-pressed="false"
+          >
+            <svg class="icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+              <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+              <line x1="2" y1="2" x2="22" y2="22"></line>
+            </svg>
+          </button>
+        </div>
+        {% if form.password.errors %}
+          <div class="enstore-auth-field-error">{{ form.password.errors }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="enstore-auth-btn enstore-auth-btn--primary">
+        <span>Sign in to Admin</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+    </form>
+
+    <div class="enstore-auth-footer">
+      <span class="enstore-auth-foot-note">EnStore Store Control Center</span>
+      <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-auth-foot-link">Visit storefront ↗</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    document.querySelectorAll(".enstore-pw-toggle").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var input = document.getElementById(btn.getAttribute("data-target"));
+        if (!input) return;
+        var showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.setAttribute("aria-pressed", showing ? "false" : "true");
+        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        btn.classList.toggle("is-showing", !showing);
+      });
+    });
+  })();
+</script>
+{% endblock %}

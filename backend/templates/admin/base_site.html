@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 {% include "admin/search_tree_assets.html" %}
-<link rel="stylesheet" href="{% static 'admin/enstore_admin.css' %}?v=6" />
+<link rel="stylesheet" href="{% static 'admin/enstore_admin.css' %}?v=7" />
 {% endblock %}
 
 {% block branding %}
@@ -27,9 +27,17 @@
     <span class="enstore-brand-pill">Admin</span>
   </a>
 </div>
-{% if user.is_anonymous %}
-  {% include "admin/color_theme_toggle.html" %}
-{% endif %}
+{% endblock %}
+
+{% block usertools %}
+  {% if has_permission %}
+    {{ block.super }}
+  {% else %}
+    <div id="user-tools" class="enstore-anon-tools">
+      <a href="http://localhost:5173" target="_blank" rel="noopener noreferrer" class="enstore-open-store">Open Store ↗</a>
+      {% include "admin/color_theme_toggle.html" %}
+    </div>
+  {% endif %}
 {% endblock %}
 
 {% block userlinks %}
