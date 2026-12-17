@@ -807,3 +807,22 @@ class OrderAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+@admin.register(models.ProductReview)
+class ProductReviewAdmin(admin.ModelAdmin):
+    list_display = (
+        "product",
+        "user",
+        "rating",
+        "title",
+        "verified_purchase",
+        "created_at",
+    )
+    list_filter = ("rating", "verified_purchase", "created_at")
+    search_fields = ("product__name", "user__email", "title", "comment")
+    autocomplete_fields = ("product", "user")
+    readonly_fields = ("created_at", "updated_at")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("product", "user")

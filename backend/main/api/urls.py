@@ -26,6 +26,10 @@ urlpatterns = [
     # Product image upload (Admin)
     path("products/<int:product_id>/images/", views.ProductImageUploadView.as_view(), name="api_product_image_upload"),
 
+    # Product reviews
+    path("products/<int:product_id>/reviews/", views.ProductReviewListCreateView.as_view(), name="api_product_reviews"),
+    path("products/<int:product_id>/reviews/<int:review_id>/", views.ProductReviewDetailView.as_view(), name="api_product_review_detail"),
+
     # Homepage Gallery (pinned products)
     path("gallery/", views.GalleryView.as_view(), name="api_gallery"),
 
