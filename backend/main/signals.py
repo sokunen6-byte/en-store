@@ -10,12 +10,17 @@ from django.dispatch import receiver
 from .models import ProductImage
 
 THUMBNAIL_SIZE = (300, 300)
+Image.MAX_IMAGE_PIXELS = 25_000_000
 logger = logging.getLogger(__name__)
 
 
 @receiver(pre_save, sender=ProductImage)
 def generate_thumbnail(sender, instance, **kwargs):
     if not instance.image:
+        return
+
+    # Only regenerate thumbnail when the image is newly uploaded/changed or thumbnail is missing
+    if getattr(instance.image, "_committed", True) and instance.thumbnail:
         return
 
     logger.info("Generating thumbnail for product %s", instance.product_id)
@@ -33,15 +38,15 @@ def generate_thumbnail(sender, instance, **kwargs):
             image.mode == "P" and "transparency" in image.info
         )
         base_name = os.path.basename(instance.image.name)
+        base, _ = os.path.splitext(base_name)
         if has_alpha:
             image = image.convert("RGBA")
             fmt = "PNG"
-            base, _ = os.path.splitext(base_name)
             thumb_name = f"{base}.png"
         else:
             image = image.convert("RGB")
             fmt = "JPEG"
-            thumb_name = base_name
+            thumb_name = f"{base}.jpg"
         image.thumbnail(THUMBNAIL_SIZE, Image.LANCZOS)
         temp_thumb = BytesIO()
         image.save(temp_thumb, fmt)

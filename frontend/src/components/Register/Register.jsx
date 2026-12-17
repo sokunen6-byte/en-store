@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
@@ -14,11 +14,23 @@ export default function Register() {
     password: "",
   });
   const [showPassword, setShowPassword] = useState(false);
-  const { register, loading, error } = useAuthStore();
+  const { register, loading, error, isAuthenticated, clearError } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const redirect = new URLSearchParams(location.search).get("redirect") || "/";
+  const rawRedirect = new URLSearchParams(location.search).get("redirect") || "/";
+  const redirect = /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : "/";
+
+  useEffect(() => {
+    clearError();
+    return () => clearError();
+  }, [clearError]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(redirect, { replace: true });
+    }
+  }, [isAuthenticated, navigate, redirect]);
 
   const updateField = (field, value) =>
     setFormData({ ...formData, [field]: value });
@@ -70,7 +82,7 @@ export default function Register() {
       )}
 
       {error && (
-        <div className={styles["register-error-banner"]}>
+        <div role="alert" className={styles["register-error-banner"]}>
           <AlertCircle className={styles["register-error-icon"]} />
           <span>{error}</span>
         </div>
@@ -141,11 +153,11 @@ export default function Register() {
             <input
               id="register-password"
               required
-              minLength={6}
+              minLength={8}
               type={showPassword ? "text" : "password"}
               value={formData.password}
               onChange={(e) => updateField("password", e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               className="input-field h-12 pl-10 pr-11"
             />

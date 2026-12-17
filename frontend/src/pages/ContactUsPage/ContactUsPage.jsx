@@ -120,26 +120,40 @@ export default function ContactUsPage() {
                 <CheckCircle2 className="h-8 w-8" />
               </span>
               <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-                Message sent
+                Draft ready to send
               </h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-(--text-muted)">
-                Thank you for reaching out,{" "}
+                Thanks,{" "}
                 <span className="font-bold text-(--text-secondary)">
                   {formData.name.split(" ")[0] || "friend"}
                 </span>
-                . We&apos;ll reply to{" "}
+                . Direct form submission isn&apos;t connected to a mail server
+                yet — click below to open your email app with your message
+                prefilled for{" "}
                 <span className="font-bold text-(--text-secondary)">
-                  {formData.email}
-                </span>{" "}
-                within one working day.
+                  sokunen118@outlook.com
+                </span>
+                .
               </p>
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                <button onClick={resetForm} className="btn btn-outline btn-sm">
-                  Send another message
+                <a
+                  href={`mailto:sokunen118@outlook.com?subject=${encodeURIComponent(
+                    `EnStore inquiry from ${formData.name}`
+                  )}&body=${encodeURIComponent(
+                    `${formData.message}\n\n— ${formData.name} (${formData.email})`
+                  )}`}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Mail className="h-4 w-4" />
+                  Open in email app
+                </a>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="btn btn-outline btn-sm"
+                >
+                  Edit message
                 </button>
-                <Link to="/products" className="btn btn-primary btn-sm">
-                  Keep browsing
-                </Link>
               </div>
             </div>
           ) : (

@@ -92,8 +92,17 @@ export default function HomePage() {
   const [galleryProducts, setGalleryProducts] = useState([]);
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setRetryCount((c) => c + 1);
+  };
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       try {
         const [prodRes, landingRes, tagRes, galleryRes] = await Promise.all([
@@ -102,18 +111,25 @@ export default function HomePage() {
           api.get("/tags/"),
           api.get("/gallery/"),
         ]);
+        if (cancelled) return;
         setProducts(prodRes.data);
         setLandingProducts((landingRes.data || []).slice(0, 12));
         setTags(tagRes.data);
         setGalleryProducts(galleryRes.data);
       } catch (err) {
         console.error("Failed to load home page data:", err);
+        if (!cancelled) {
+          setError("We couldn't load the storefront right now. Please try again.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     loadData();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [retryCount]);
 
   // Build gallery items from the pinned /api/gallery/ list
   const galleryItems = galleryProducts
@@ -386,6 +402,21 @@ export default function HomePage() {
             {[...Array(8)].map((_, i) => (
               <SkeletonCard key={i} />
             ))}
+          </div>
+        ) : error ? (
+          <div className="empty-state" role="alert">
+            <span className="empty-icon">
+              <RefreshCw />
+            </span>
+            <h3 className="empty-title">Unable to load products</h3>
+            <p className="empty-text">{error}</p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="btn btn-primary btn-sm empty-btn"
+            >
+              Try again
+            </button>
           </div>
         ) : landingProducts.length > 0 ? (
           <>

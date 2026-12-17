@@ -9,7 +9,12 @@ export default function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed right-4 top-4 z-[9999] flex w-full max-w-sm flex-col gap-2.5 sm:right-5 sm:top-5">
+    <div
+      role="region"
+      aria-label="Notifications"
+      aria-live="polite"
+      className="pointer-events-none fixed left-4 right-4 top-4 z-[9999] flex flex-col gap-2.5 sm:left-auto sm:right-5 sm:top-5 sm:w-full sm:max-w-sm"
+    >
       {toasts.map((t) => {
         const isSuccess = t.type === "success";
         const isError = t.type === "error";
@@ -17,6 +22,7 @@ export default function ToastContainer() {
         return (
           <div
             key={t.id}
+            role={isError ? "alert" : "status"}
             className={`${styles["toast-item"]} pointer-events-auto relative overflow-hidden rounded-2xl border border-(--border-subtle) bg-(--bg-surface)/95 p-4 shadow-(--shadow-modal) backdrop-blur-md`}
           >
             <div className="flex items-start gap-3">

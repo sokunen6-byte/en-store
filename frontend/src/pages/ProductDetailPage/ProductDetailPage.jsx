@@ -40,6 +40,8 @@ export default function ProductDetailPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -48,6 +50,7 @@ export default function ProductDetailPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
     async function fetchProduct() {
       setLoading(true);
+      setFetchError(null);
       try {
         const res = await api.get(`/products/${id}/`);
         if (cancelled) return;
@@ -76,6 +79,13 @@ export default function ProductDetailPage() {
         setRelatedProducts(candidates.slice(0, 4));
       } catch (err) {
         console.error("Failed to load product detail:", err);
+        if (!cancelled) {
+          if (err.response?.status === 404) {
+            setProduct(null);
+          } else {
+            setFetchError("Unable to load product details. Please check your connection and try again.");
+          }
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -84,7 +94,7 @@ export default function ProductDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, retryCount]);
 
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
@@ -93,7 +103,7 @@ export default function ProductDetailPage() {
     }
     if (!product?.in_stock || adding) return;
     setAdding(true);
-    const ok = await addToCart(product.id, quantity);
+    const { ok, error } = await addToCart(product.id, quantity);
     setAdding(false);
     if (ok) {
       setAdded(true);
@@ -107,12 +117,41 @@ export default function ProductDetailPage() {
       );
       setTimeout(() => setAdded(false), 2000);
     } else {
-      toast.error("Could not add item", "Please try again in a moment.");
+      toast.error("Could not add item", error || "Please try again in a moment.");
     }
   };
 
   if (loading) {
     return <ProductDetailSkeleton />;
+  }
+
+  if (fetchError) {
+    return (
+      <div className="container-page flex flex-col items-center justify-center py-24 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
+          <PackageSearch className="h-7 w-7" />
+        </span>
+        <h1 className="mt-5 text-3xl font-semibold text-(--text-primary)">
+          Something went wrong
+        </h1>
+        <p className="mt-2 max-w-md text-sm text-(--text-muted)">
+          {fetchError}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="btn btn-primary"
+          >
+            Try again
+          </button>
+          <Link to="/products" className="btn btn-outline">
+            <ArrowLeft className="h-4 w-4" />
+            Back to the collection
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (!product) {

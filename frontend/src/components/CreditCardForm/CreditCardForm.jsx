@@ -71,6 +71,8 @@ export default function CreditCardForm({ cardData, onChange }) {
             <input
               id="card-number-input"
               type="text"
+              inputMode="numeric"
+              autoComplete="cc-number"
               required
               maxLength={19}
               placeholder="1234 5678 9012 3456"
@@ -88,6 +90,7 @@ export default function CreditCardForm({ cardData, onChange }) {
           <input
             id="card-name-input"
             type="text"
+            autoComplete="cc-name"
             required
             placeholder="JOHN DOE"
             value={cardData.name}
@@ -104,6 +107,8 @@ export default function CreditCardForm({ cardData, onChange }) {
             <input
               id="card-expiry-input"
               type="text"
+              inputMode="numeric"
+              autoComplete="cc-exp"
               required
               maxLength={5}
               placeholder="MM/YY"
@@ -125,6 +130,8 @@ export default function CreditCardForm({ cardData, onChange }) {
             <input
               id="card-cvv-input"
               type="password"
+              inputMode="numeric"
+              autoComplete="cc-csc"
               required
               maxLength={4}
               placeholder="•••"
@@ -138,7 +145,7 @@ export default function CreditCardForm({ cardData, onChange }) {
 
       <div className="flex items-center gap-2 text-xs text-(--text-muted) pt-1 bg-(--bg-surface-elevated) p-3 rounded-xl border border-(--border-subtle)">
         <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-        <span>End-to-end 256-bit encrypted card processing via stripe mock gateway.</span>
+        <span>End-to-end 256-bit encrypted card processing.</span>
       </div>
     </div>
   );

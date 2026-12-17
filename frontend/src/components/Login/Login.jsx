@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Check, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
@@ -11,11 +11,23 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
-  const { login, loading, error } = useAuthStore();
+  const { login, loading, error, isAuthenticated, clearError } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const redirect = new URLSearchParams(location.search).get("redirect") || "/";
+  const rawRedirect = new URLSearchParams(location.search).get("redirect") || "/";
+  const redirect = /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : "/";
+
+  useEffect(() => {
+    clearError();
+    return () => clearError();
+  }, [clearError]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(redirect, { replace: true });
+    }
+  }, [isAuthenticated, navigate, redirect]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -64,7 +76,7 @@ export default function Login() {
       )}
 
       {error && (
-        <div className={styles["login-error-banner"]}>
+        <div role="alert" className={styles["login-error-banner"]}>
           <AlertCircle className={styles["login-error-icon"]} />
           <span>{error}</span>
         </div>

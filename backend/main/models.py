@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -119,60 +119,80 @@ class Basket(models.Model):
     status = models.IntegerField(choices=STATUSES, default=OPEN)
 
     def is_empty(self):
-        return self.basketline_set.all().count() == 0
+        return not self.basketline_set.exists()
 
     def count(self):
         return sum(i.quantity for i in self.basketline_set.all())
-        # --- Pages 104 - 106: create_order method ---
+
+    # --- Pages 104 - 106: create_order method ---
     def create_order(self, billing_address, shipping_address):
         if not self.user:
             raise exceptions.BasketException(
                 "Cannot create order without user"
             )
 
-        logger.info(
-            "Creating order for basket_id=%d, shipping_address_id=%d, billing_address_id=%d",
-            self.id,
-            shipping_address.id,
-            billing_address.id,
-        )
+        with transaction.atomic():
+            locked_basket = Basket.objects.select_for_update().get(pk=self.pk)
+            if locked_basket.status != Basket.OPEN:
+                raise exceptions.BasketException("Basket has already been submitted")
 
-        order_data = {
-            "user": self.user,
-            "billing_name": billing_address.name,
-            "billing_address1": billing_address.address1,
-            "billing_address2": billing_address.address2,
-            "billing_zip_code": billing_address.zip_code,
-            "billing_city": billing_address.city,
-            "billing_country": billing_address.country,
-            "shipping_name": shipping_address.name,
-            "shipping_address1": shipping_address.address1,
-            "shipping_address2": shipping_address.address2,
-            "shipping_zip_code": shipping_address.zip_code,
-            "shipping_city": shipping_address.city,
-            "shipping_country": shipping_address.country,
-        }
+            basket_lines = list(
+                locked_basket.basketline_set.select_related("product").all()
+            )
+            if not basket_lines:
+                raise exceptions.BasketException("Cannot create order from an empty basket")
 
-        order = Order.objects.create(**order_data)
-        c = 0
-        for line in self.basketline_set.all():
-            for item in range(line.quantity):
-                order_line_data = {
-                    "order": order,
-                    "product": line.product,
-                }
-                OrderLine.objects.create(**order_line_data)
-                c += 1
+            for line in basket_lines:
+                if not line.product.active or not line.product.in_stock:
+                    raise exceptions.BasketException(
+                        f'"{line.product.name}" is currently unavailable or out of stock'
+                    )
 
-        logger.info(
-            "Created order with id=%d and lines_count=%d",
-            order.id,
-            c,
-        )
+            logger.info(
+                "Creating order for basket_id=%d, shipping_address_id=%d, billing_address_id=%d",
+                locked_basket.id,
+                shipping_address.id,
+                billing_address.id,
+            )
 
-        self.status = Basket.SUBMITTED
-        self.save()
-        return order
+            order_data = {
+                "user": locked_basket.user,
+                "billing_name": billing_address.name,
+                "billing_address1": billing_address.address1,
+                "billing_address2": billing_address.address2,
+                "billing_zip_code": billing_address.zip_code,
+                "billing_city": billing_address.city,
+                "billing_country": billing_address.country,
+                "shipping_name": shipping_address.name,
+                "shipping_address1": shipping_address.address1,
+                "shipping_address2": shipping_address.address2,
+                "shipping_zip_code": shipping_address.zip_code,
+                "shipping_city": shipping_address.city,
+                "shipping_country": shipping_address.country,
+            }
+
+            order = Order.objects.create(**order_data)
+            order_lines = [
+                OrderLine(
+                    order=order,
+                    product=line.product,
+                    unit_price=line.product.price,
+                )
+                for line in basket_lines
+                for _ in range(line.quantity)
+            ]
+            OrderLine.objects.bulk_create(order_lines)
+
+            logger.info(
+                "Created order with id=%d and lines_count=%d",
+                order.id,
+                len(order_lines),
+            )
+
+            locked_basket.status = Basket.SUBMITTED
+            locked_basket.save(update_fields=["status"])
+            self.status = Basket.SUBMITTED
+            return order
 
 
 # --- Page 68: BasketLine Model ---
@@ -182,6 +202,14 @@ class BasketLine(models.Model):
     quantity = models.PositiveIntegerField(
         default=1, validators=[MinValueValidator(1)]
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["basket", "product"],
+                name="unique_basket_product",
+            )
+        ]
 
 # --- Pages 101 & 102: Order Model ---
 class Order(models.Model):
@@ -342,5 +370,8 @@ class OrderLine(models.Model):
     )
     product = models.ForeignKey(
         Product, on_delete=models.PROTECT
+    )
+    unit_price = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
     )
     status = models.IntegerField(choices=STATUSES, default=NEW)

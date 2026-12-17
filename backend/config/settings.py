@@ -12,11 +12,14 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import importlib.util
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
+from django.core.exceptions import ImproperlyConfigured
 
 HAS_WHITENOISE = importlib.util.find_spec("whitenoise") is not None
+TESTING = "test" in sys.argv or os.environ.get("TESTING", "").lower() in ("true", "1", "yes")
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -36,13 +39,18 @@ if _env_path.is_file():
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY",
-    "django-insecure-dev-fallback-change-in-production",
-)
+_DEFAULT_INSECURE_SECRET_KEY = "django-insecure-dev-fallback-change-in-production"
+SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "yes")
+DEBUG = os.environ.get("DEBUG", "False").lower() in ("true", "1", "yes")
+
+if not SECRET_KEY or SECRET_KEY == _DEFAULT_INSECURE_SECRET_KEY:
+    if not DEBUG and not TESTING:
+        raise ImproperlyConfigured(
+            "SECRET_KEY environment variable must be set to a strong, unique value when DEBUG is False."
+        )
+    SECRET_KEY = _DEFAULT_INSECURE_SECRET_KEY
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -190,12 +198,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "main.User"
 
 if not DEBUG:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST_USER = 'username'
-    EMAIL_HOST = 'smtp.domain.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_PASSWORD = 'password'
+    EMAIL_BACKEND = os.environ.get(
+        "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+    )
+    EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True").lower() in ("true", "1", "yes")
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
     
@@ -219,7 +229,7 @@ _extra_cors_origins = [
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_default_cors_origins + _extra_cors_origins))
 CORS_ALLOW_ALL_ORIGINS = os.environ.get(
     "CORS_ALLOW_ALL_ORIGINS",
-    "True" if DEBUG else "False",
+    "False",
 ).lower() in ("true", "1", "yes")
 CORS_ALLOW_CREDENTIALS = True
 
@@ -235,6 +245,17 @@ if _render_host:
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    if not TESTING:
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
+        SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "31536000"))
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+        SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "True").lower() in (
+            "true",
+            "1",
+            "yes",
+        )
 
 # ── Django REST Framework ──────────────────────────
 REST_FRAMEWORK = {
@@ -245,11 +266,23 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "200/min",
+        "user": "500/min",
+        "login": "10/min",
+        "register": "10/hour",
+        "checkout": "20/min",
+    },
 }
 
 # ── Simple JWT Configuration ───────────────────────
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,

@@ -27,7 +27,7 @@ export const useCartStore = create((set) => ({
 
   addToCart: async (productId, quantity = 1) => {
     if (!getToken("access_token")) {
-      return false;
+      return { ok: false, error: "Please sign in to add items to your cart." };
     }
     try {
       const res = await api.post("/basket/", {
@@ -38,10 +38,17 @@ export const useCartStore = create((set) => ({
         cart: res.data,
         totalItems: res.data.total_items || 0,
       });
-      return true;
+      return { ok: true, error: null };
     } catch (err) {
       console.error("Failed to add to cart:", err);
-      return false;
+      const data = err.response?.data;
+      const msg =
+        data?.error ||
+        data?.detail ||
+        data?.quantity?.[0] ||
+        data?.product_id?.[0] ||
+        "Could not add item. Please try again.";
+      return { ok: false, error: msg };
     }
   },
 
@@ -52,8 +59,16 @@ export const useCartStore = create((set) => ({
         cart: res.data,
         totalItems: res.data.total_items || 0,
       });
+      return { ok: true, error: null };
     } catch (err) {
       console.error("Failed to update quantity:", err);
+      const data = err.response?.data;
+      const msg =
+        data?.error ||
+        data?.detail ||
+        data?.quantity?.[0] ||
+        "Could not update quantity. Please try again.";
+      return { ok: false, error: msg };
     }
   },
 
@@ -64,8 +79,14 @@ export const useCartStore = create((set) => ({
         cart: res.data,
         totalItems: res.data.total_items || 0,
       });
+      return { ok: true, error: null };
     } catch (err) {
       console.error("Failed to remove item:", err);
+      const msg =
+        err.response?.data?.error ||
+        err.response?.data?.detail ||
+        "Could not remove item. Please try again.";
+      return { ok: false, error: msg };
     }
   },
 

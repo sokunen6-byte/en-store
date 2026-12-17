@@ -63,6 +63,7 @@ export default function Navbar() {
         setSearchOpen((v) => !v);
       } else if (e.key === "Escape") {
         setSearchOpen(false);
+        setMobileMenuOpen(false);
       }
     };
 
@@ -111,7 +112,7 @@ export default function Navbar() {
     }
     return location.pathname.startsWith(link.to);
   });
-  const activeGooeyIndex = currentGooeyIndex >= 0 ? currentGooeyIndex : 0;
+  const activeGooeyIndex = currentGooeyIndex;
 
   const gooeyItems = NAV_LINKS.map((link) => ({
     label: link.label,
@@ -244,6 +245,7 @@ export default function Navbar() {
               {/* Amazon-Style Cart Button */}
               <Link
                 to="/cart"
+                aria-label={`Shopping cart with ${totalItems || 0} items`}
                 className="flex items-end bg-[#131921] hover:bg-[#232f3e] hover:border-[#f08804] border border-[#131921] text-white px-3 py-1.5 rounded-md transition-all shadow-[0_1px_3px_rgba(19,25,33,0.15)] group"
                 title="Shopping Cart"
               >
@@ -390,6 +392,7 @@ export default function Navbar() {
                   type="button"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                   aria-label="Toggle menu"
+                  aria-expanded={mobileMenuOpen}
                   className={styles["navbar-utility-btn"]}
                 >
                   {mobileMenuOpen ? (
@@ -469,6 +472,9 @@ export default function Navbar() {
       {/* Global Search Tree Modal */}
       {searchOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search the collection"
           className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-16 backdrop-blur-sm sm:pt-24"
           onClick={() => setSearchOpen(false)}
         >

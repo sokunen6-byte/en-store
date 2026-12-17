@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  AlertCircle,
   ChevronRight,
   MapPin,
   Package,
   PackageSearch,
+  RefreshCw,
 } from "lucide-react";
 import api from "../../services/api";
 import { useAuthStore } from "../../store/authStore";
@@ -28,6 +30,14 @@ export default function OrdersPage() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setRetryCount((c) => c + 1);
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -35,18 +45,25 @@ export default function OrdersPage() {
       return;
     }
 
+    let cancelled = false;
     async function fetchOrders() {
       try {
         const res = await api.get("/orders/");
-        setOrders(res.data);
+        if (!cancelled) setOrders(res.data);
       } catch (err) {
         console.error("Failed to load orders:", err);
+        if (!cancelled) {
+          setError("We couldn't load your orders. Please try again.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     fetchOrders();
-  }, [isAuthenticated, navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, navigate, retryCount]);
 
   if (loading) {
     return (
@@ -90,7 +107,28 @@ export default function OrdersPage() {
         )}
       </div>
 
-      {orders.length === 0 ? (
+      {error ? (
+        <div
+          role="alert"
+          className="surface-card mt-8 flex flex-col items-center justify-center rounded-[1.75rem] border-dashed px-6 py-20 text-center"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
+            <AlertCircle className="h-7 w-7" />
+          </span>
+          <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
+            Unable to load orders
+          </h2>
+          <p className="mt-2 max-w-sm text-sm text-(--text-muted)">{error}</p>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="btn btn-primary mt-6"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </button>
+        </div>
+      ) : orders.length === 0 ? (
         <div className="surface-card mt-8 flex flex-col items-center justify-center rounded-[1.75rem] border-dashed px-6 py-20 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-(--bg-surface-elevated) text-(--text-muted)">
             <PackageSearch className="h-7 w-7" />
