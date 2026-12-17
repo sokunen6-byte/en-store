@@ -1,7 +1,7 @@
 from django.db import models, transaction
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 import logging
 from . import exceptions
 
@@ -375,3 +375,32 @@ class OrderLine(models.Model):
         max_digits=10, decimal_places=2, null=True, blank=True
     )
     status = models.IntegerField(choices=STATUSES, default=NEW)
+
+
+class ProductReview(models.Model):
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="reviews"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="reviews"
+    )
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    title = models.CharField(max_length=120, blank=True)
+    comment = models.TextField(max_length=2000)
+    verified_purchase = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "user"],
+                name="unique_product_user_review",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.product.name} ({self.rating}/5) by {self.user.email}"

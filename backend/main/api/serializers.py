@@ -3,6 +3,7 @@ from PIL import Image, UnidentifiedImageError
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Avg
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenObtainSerializer
 from main import models
@@ -126,6 +127,8 @@ class ProductSerializer(serializers.ModelSerializer):
         required=False,
     )
     images = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
 
     class Meta:
         model = models.Product
@@ -141,11 +144,85 @@ class ProductSerializer(serializers.ModelSerializer):
             "tags",
             "tag_ids",
             "images",
+            "average_rating",
+            "review_count",
         )
 
     def get_images(self, obj):
         imgs = sorted(obj.productimage_set.all(), key=lambda item: item.id)
         return ProductImageSerializer(imgs, many=True, context=self.context).data
+
+    def get_average_rating(self, obj):
+        if hasattr(obj, "_average_rating"):
+            avg = obj._average_rating
+        else:
+            avg = obj.reviews.aggregate(avg=Avg("rating"))["avg"]
+        return round(float(avg), 1) if avg is not None else 0.0
+
+    def get_review_count(self, obj):
+        if hasattr(obj, "_review_count"):
+            return int(obj._review_count or 0)
+        return obj.reviews.count()
+
+
+# ── Product Review Serializers ────────────────────────────────
+
+class ProductReviewSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    title = serializers.CharField(
+        max_length=120, required=False, allow_blank=True, default=""
+    )
+    comment = serializers.CharField(max_length=2000, allow_blank=False)
+
+    class Meta:
+        model = models.ProductReview
+        fields = (
+            "id",
+            "product",
+            "author_name",
+            "is_owner",
+            "rating",
+            "title",
+            "comment",
+            "verified_purchase",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = (
+            "id",
+            "product",
+            "author_name",
+            "is_owner",
+            "verified_purchase",
+            "created_at",
+            "updated_at",
+        )
+
+    def validate_comment(self, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Review comment cannot be empty.")
+        return cleaned
+
+    def validate_title(self, value):
+        return value.strip()
+
+    def get_author_name(self, obj):
+        full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
+        if full_name:
+            return full_name
+        email_prefix = (obj.user.email or "").split("@")[0].strip()
+        return email_prefix or "Customer"
+
+    def get_is_owner(self, obj):
+        request = self.context.get("request")
+        return bool(
+            request
+            and request.user.is_authenticated
+            and obj.user_id == request.user.id
+        )
 
 
 # ── Gallery Serializers ───────────────────────────────────────

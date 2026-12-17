@@ -277,6 +277,7 @@ REST_FRAMEWORK = {
         "login": "10/min",
         "register": "10/hour",
         "checkout": "20/min",
+        "review": "15/hour",
     },
 }
 

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowUpRight, Check, Plus, Star } from "lucide-react";
 import { useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
@@ -103,19 +103,37 @@ export default function ProductCard({ product }) {
           </span>
         </Link>
 
-        {/* Tags */}
-        <div className="mt-3 flex min-h-[1.35rem] flex-wrap items-center gap-1.5">
-          {visibleTags.map((tag) => (
+        {/* Tags & Rating */}
+        <div className="mt-3 flex min-h-[1.35rem] flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {visibleTags.map((tag) => (
+              <span
+                key={tag.id}
+                className="rounded-full bg-(--bg-surface-elevated) px-2 py-0.5 text-[9.5px] font-bold text-(--text-secondary)"
+              >
+                {tag.name}
+              </span>
+            ))}
+            {extraTags > 0 && (
+              <span className="text-[9.5px] font-bold text-(--text-muted)">
+                +{extraTags}
+              </span>
+            )}
+          </div>
+
+          {Number(product.review_count || 0) > 0 && (
             <span
-              key={tag.id}
-              className="rounded-full bg-(--bg-surface-elevated) px-2 py-0.5 text-[9.5px] font-bold text-(--text-secondary)"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--bg-surface-elevated) px-2 py-0.5 text-[10px] font-extrabold text-(--text-primary)"
+              aria-label={`Rated ${Number(product.average_rating || 0).toFixed(1)} out of 5 from ${product.review_count} reviews`}
             >
-              {tag.name}
-            </span>
-          ))}
-          {extraTags > 0 && (
-            <span className="text-[9.5px] font-bold text-(--text-muted)">
-              +{extraTags}
+              <Star
+                aria-hidden="true"
+                className="h-3 w-3 fill-(--accent-highlight) text-(--accent-highlight)"
+              />
+              <span>{Number(product.average_rating || 0).toFixed(1)}</span>
+              <span className="font-semibold text-(--text-secondary)">
+                ({product.review_count})
+              </span>
             </span>
           )}
         </div>

@@ -3,9 +3,10 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
-from django.db import transaction
-from django.db.models import F
+from django.db import IntegrityError, transaction
+from django.db.models import Avg, Count, F
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from main import exceptions, models
@@ -101,7 +102,10 @@ class ProductViewSet(viewsets.ModelViewSet):
             qs = models.Product.objects.all()
         else:
             qs = models.Product.objects.active()
-        qs = qs.prefetch_related("tags", "productimage_set")
+        qs = qs.prefetch_related("tags", "productimage_set").annotate(
+            _average_rating=Avg("reviews__rating"),
+            _review_count=Count("reviews", distinct=True),
+        )
         tag_slug = self.request.query_params.get("tag")
         if tag_slug and tag_slug != "all":
             qs = qs.filter(tags__slug=tag_slug).distinct()
@@ -135,6 +139,148 @@ class ProductImageUploadView(APIView):
             serializers.ProductImageSerializer(img, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+# ── Product Review Views ──────────────────────────────────────
+
+class ProductReviewListCreateView(APIView):
+    throttle_scope = "review"
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
+
+    def get_throttles(self):
+        if self.request.method == "POST":
+            return [ScopedRateThrottle()]
+        return [AnonRateThrottle(), UserRateThrottle()]
+
+    def get(self, request, product_id):
+        product_qs = (
+            models.Product.objects.all()
+            if request.user.is_staff
+            else models.Product.objects.active()
+        )
+        product = get_object_or_404(product_qs, pk=product_id)
+
+        reviews = list(
+            models.ProductReview.objects.filter(product=product)
+            .select_related("user")
+            .order_by("-created_at")
+        )
+        review_count = len(reviews)
+        average_rating = (
+            round(sum(r.rating for r in reviews) / review_count, 1)
+            if review_count
+            else 0.0
+        )
+        rating_breakdown = {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}
+        for r in reviews:
+            key = str(r.rating)
+            if key in rating_breakdown:
+                rating_breakdown[key] += 1
+
+        results = serializers.ProductReviewSerializer(
+            reviews, many=True, context={"request": request}
+        ).data
+        user_review = None
+        if request.user.is_authenticated:
+            for item in results:
+                if item["is_owner"]:
+                    user_review = item
+                    break
+
+        return Response(
+            {
+                "average_rating": average_rating,
+                "review_count": review_count,
+                "rating_breakdown": rating_breakdown,
+                "user_review": user_review,
+                "results": results,
+            }
+        )
+
+    def post(self, request, product_id):
+        product = models.Product.objects.filter(pk=product_id, active=True).first()
+        if not product:
+            return Response(
+                {"error": "Product not found or inactive."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = serializers.ProductReviewSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        if models.ProductReview.objects.filter(
+            product=product, user=request.user
+        ).exists():
+            return Response(
+                {"error": "You have already reviewed this product."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        verified_purchase = models.OrderLine.objects.filter(
+            order__user=request.user, product=product
+        ).exists()
+
+        try:
+            review = serializer.save(
+                product=product,
+                user=request.user,
+                verified_purchase=verified_purchase,
+            )
+        except IntegrityError:
+            return Response(
+                {"error": "You have already reviewed this product."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            serializers.ProductReviewSerializer(
+                review, context={"request": request}
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ProductReviewDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, product_id, review_id):
+        review = get_object_or_404(
+            models.ProductReview.objects.select_related("user"),
+            pk=review_id,
+            product_id=product_id,
+        )
+        if review.user_id != request.user.id:
+            return Response(
+                {"error": "You can only edit your own review."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = serializers.ProductReviewSerializer(
+            review, data=request.data, partial=True, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, product_id, review_id):
+        review = get_object_or_404(
+            models.ProductReview,
+            pk=review_id,
+            product_id=product_id,
+        )
+        if review.user_id != request.user.id and not request.user.is_staff:
+            return Response(
+                {"error": "You do not have permission to delete this review."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        review.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class GalleryView(generics.ListAPIView):

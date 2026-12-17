@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Lock,
   Eye,
+  Star,
 } from "lucide-react";
 import api from "../../services/api";
 import { useCartStore } from "../../store/cartStore";
@@ -21,6 +22,7 @@ import ProductDetailSkeleton from "../../components/ProductDetailSkeleton/Produc
 import ProductCard from "../../components/ProductCard/ProductCard";
 import ProductImage from "../../components/ProductImage/ProductImage";
 import ProductTurntableViewer from "../../components/ProductTurntableViewer/ProductTurntableViewer";
+import ProductReviews from "../../components/ProductReviews/ProductReviews";
 import styles from "./ProductDetailPage.module.css";
 const _pageRoot = styles.pageRoot;
 
@@ -44,6 +46,10 @@ export default function ProductDetailPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
+  const [ratingSummary, setRatingSummary] = useState({
+    average_rating: 0,
+    review_count: 0,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +62,10 @@ export default function ProductDetailPage() {
         if (cancelled) return;
         const current = res.data;
         setProduct(current);
+        setRatingSummary({
+          average_rating: Number(current.average_rating || 0),
+          review_count: Number(current.review_count || 0),
+        });
         setActiveIndex(0);
         setQuantity(1);
 
@@ -311,6 +321,33 @@ export default function ProductDetailPage() {
             {product.name}
           </h1>
 
+          <a
+            href="#reviews"
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-(--text-secondary) transition-colors hover:text-(--accent-highlight)"
+          >
+            <Star
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 ${
+                ratingSummary.review_count > 0
+                  ? "fill-(--accent-highlight) text-(--accent-highlight)"
+                  : "text-(--border-strong)"
+              }`}
+            />
+            {ratingSummary.review_count > 0 ? (
+              <>
+                <span className="text-(--text-primary)">
+                  {Number(ratingSummary.average_rating).toFixed(1)}
+                </span>
+                <span>
+                  ({ratingSummary.review_count}{" "}
+                  {ratingSummary.review_count === 1 ? "review" : "reviews"})
+                </span>
+              </>
+            ) : (
+              <span>No reviews yet · Write a review</span>
+            )}
+          </a>
+
           <div className="mt-2.5 flex flex-wrap items-center gap-3.5">
             <p className="font-heading text-3xl font-semibold text-(--text-primary) sm:text-4xl">
               ${parseFloat(product.price).toFixed(2)}
@@ -456,6 +493,12 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Customer Reviews */}
+      <ProductReviews
+        productId={product.id}
+        onSummaryChange={setRatingSummary}
+      />
 
       {/* More from the collection */}
       {relatedProducts.length > 0 && (

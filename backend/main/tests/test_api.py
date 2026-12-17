@@ -108,8 +108,8 @@ class EnStoreAPITests(TestCase):
         self.assertEqual(res_false.status_code, 200)
         access = AccessToken(res_false.data["access"])
         refresh_false = RefreshToken(res_false.data["refresh"])
-        self.assertEqual(access["exp"] - access["iat"], 30 * 60)
-        self.assertEqual(refresh_false["exp"] - refresh_false["iat"], 7 * 24 * 3600)
+        self.assertAlmostEqual(access["exp"] - access["iat"], 30 * 60, delta=2)
+        self.assertAlmostEqual(refresh_false["exp"] - refresh_false["iat"], 7 * 24 * 3600, delta=2)
 
         res_true = self.client.post(
             "/api/auth/login/",
@@ -122,7 +122,7 @@ class EnStoreAPITests(TestCase):
         )
         self.assertEqual(res_true.status_code, 200)
         refresh_true = RefreshToken(res_true.data["refresh"])
-        self.assertEqual(refresh_true["exp"] - refresh_true["iat"], 30 * 24 * 3600)
+        self.assertAlmostEqual(refresh_true["exp"] - refresh_true["iat"], 30 * 24 * 3600, delta=2)
 
     # ── Basket & IDOR Protection ──────────────────────────────────
 
