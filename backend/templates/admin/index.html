@@ -1,96 +1,890 @@
 {% extends "admin/base_site.html" %}
-{% load i18n static enstore_admin %}
+{% load i18n static enstore_admin log %}
 
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "admin/css/dashboard.css" %}">{% endblock %}
 
 {% block coltype %}colMS{% endblock %}
 
-{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard enstore-analytics-dash{% endblock %}
 
 {% block nav-breadcrumbs %}{% endblock %}
-
-{% block nav-sidebar %}{% endblock %}
-
 {% block content_title %}{% endblock %}
 
 {% block content %}
-{% get_enstore_dashboard_stats as stats %}
+{% get_enstore_dashboard_stats as dash %}
+{{ dash|json_script:"enstore-dashboard-data" }}
 
-<section class="enstore-dash-hero" aria-label="Store Control Center">
-  <div>
-    <div class="enstore-dash-eyebrow">EnStore Operations · Live Overview</div>
-    <h1>Store Control Center</h1>
-    <p>Manage products, transparent galleries, customer baskets, and orders from one calm workspace.</p>
-  </div>
-  <div class="enstore-dash-actions">
-    <a href="{% url 'admin:main_product_add' %}" class="enstore-dash-btn enstore-dash-btn--primary">+ Add Product</a>
-    <a href="{% url 'admin:main_featuredgalleryproduct_changelist' %}" class="enstore-dash-btn enstore-dash-btn--ghost">Gallery ({{ stats.gallery_count }}/{{ stats.gallery_max }})</a>
-    <a href="{% url 'admin:main_landingfeaturedproduct_changelist' %}" class="enstore-dash-btn enstore-dash-btn--ghost">Landing ({{ stats.landing_count }}/{{ stats.landing_max }})</a>
-    <a href="{% url 'admin:main_order_changelist' %}" class="enstore-dash-btn enstore-dash-btn--ghost">Orders</a>
-  </div>
-</section>
-
-<section class="enstore-kpi-grid" aria-label="Store Metrics">
-  <a href="{% url 'admin:main_product_changelist' %}?active__exact=1" class="enstore-kpi-card">
-    <span class="enstore-kpi-label">Active Products</span>
-    <span class="enstore-kpi-value">{{ stats.active_products }}</span>
-    <span class="enstore-kpi-meta">{{ stats.total_products }} total · {{ stats.total_tags }} categories{% if stats.out_of_stock %} · {{ stats.out_of_stock }} sold out{% endif %}</span>
-  </a>
-
-  <a href="{% url 'admin:main_order_changelist' %}" class="enstore-kpi-card">
-    <span class="enstore-kpi-label">Orders</span>
-    <span class="enstore-kpi-value">{{ stats.total_orders }}</span>
-    <span class="enstore-kpi-meta">{% if stats.new_orders %}{{ stats.new_orders }} pending fulfillment{% else %}All caught up{% endif %}</span>
-  </a>
-
-  <a href="{% url 'admin:main_basket_changelist' %}?status__exact=10" class="enstore-kpi-card">
-    <span class="enstore-kpi-label">Open Baskets</span>
-    <span class="enstore-kpi-value">{{ stats.open_baskets }}</span>
-    <span class="enstore-kpi-meta">Active customer shopping carts</span>
-  </a>
-
-  <a href="{% url 'admin:main_user_changelist' %}" class="enstore-kpi-card">
-    <span class="enstore-kpi-label">Customers &amp; Staff</span>
-    <span class="enstore-kpi-value">{{ stats.total_users }}</span>
-    <span class="enstore-kpi-meta">Gallery {{ stats.gallery_count }}/{{ stats.gallery_max }} · Landing {{ stats.landing_count }}/{{ stats.landing_max }}</span>
-  </a>
-</section>
-
-<div class="enstore-dash-grid">
-  <div id="content-main">
-    {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
-  </div>
-  <aside id="content-related">
-    <div class="module" id="recent-actions-module">
-      <h2>{% translate 'Recent actions' %}</h2>
-      <h3>{% translate 'My actions' %}</h3>
-      {% load log %}
-      {% get_admin_log 10 as admin_log for_user user %}
-      {% if not admin_log %}
-      <p style="padding: 8px 18px 16px; color: var(--en-text-muted);">{% translate 'None available' %}</p>
-      {% else %}
-      <ul class="actionlist" style="padding: 4px 18px 16px; margin: 0;">
-      {% for entry in admin_log %}
-      <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}" style="margin-bottom: 10px;">
-        <span class="visually-hidden">{% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}</span>
-        {% if entry.is_deletion or not entry.get_admin_url %}
-          {{ entry.object_repr }}
-        {% else %}
-          <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
-        {% endif %}
-        <br>
-        {% if entry.content_type %}
-          <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
-        {% else %}
-          <span class="mini quiet">{% translate 'Unknown content' %}</span>
-        {% endif %}
-      </li>
-      {% endfor %}
-      </ul>
-      {% endif %}
+<div class="en-dash-wrap">
+  <!-- ── Top Greeting & Quick Actions ── -->
+  <header class="en-dash-topbar">
+    <div class="en-dash-greeting">
+      <div class="en-dash-kicker">EnStore Operations · Live Overview</div>
+      <h1>Welcome back, {% firstof user.get_short_name user.get_username %}</h1>
+      <p>Here’s what’s happening across your storefront, orders, and catalog today.</p>
     </div>
-  </aside>
+
+    <div class="en-dash-controls">
+      <span class="en-dash-period-pill" id="en-period-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <path d="M16 2v4M8 2v4M3 10h18"></path>
+        </svg>
+        <span id="en-period-text">{{ dash.series.period_label }}</span>
+      </span>
+      <a href="{% url 'admin:main_product_add' %}" class="en-dash-cta">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+        <span>Add Product</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ── Row 1: 4 KPI Sparkline Cards ── -->
+  <section class="en-metric-grid" aria-label="Key Performance Metrics">
+    <a href="{% url 'admin:main_order_changelist' %}" class="en-metric-card en-metric-card--gold">
+      <div class="en-metric-head">
+        <span class="en-metric-icon en-metric-icon--gold" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="2" x2="12" y2="22"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+        </span>
+        <span class="en-metric-label">Total Revenue</span>
+      </div>
+      <div class="en-metric-value">{{ dash.kpis.total_revenue_fmt }}</div>
+      <div class="en-metric-trend">
+        <span class="en-trend-badge en-trend-badge--up">↑ {{ dash.kpis.total_items_sold }} items</span>
+        <span class="en-trend-note">across all orders</span>
+      </div>
+      <div class="en-spark-wrap" data-spark="revenue" data-color="#f2a93b" aria-hidden="true"></div>
+    </a>
+
+    <a href="{% url 'admin:main_user_changelist' %}" class="en-metric-card en-metric-card--emerald">
+      <div class="en-metric-head">
+        <span class="en-metric-icon en-metric-icon--emerald" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </span>
+        <span class="en-metric-label">Total Users</span>
+      </div>
+      <div class="en-metric-value">{{ dash.kpis.total_users }}</div>
+      <div class="en-metric-trend">
+        <span class="en-trend-badge en-trend-badge--up">{{ dash.kpis.customer_users }} shoppers</span>
+        <span class="en-trend-note">· {{ dash.kpis.open_baskets }} open carts</span>
+      </div>
+      <div class="en-spark-wrap" data-spark="users" data-color="#10b981" aria-hidden="true"></div>
+    </a>
+
+    <a href="{% url 'admin:main_order_changelist' %}" class="en-metric-card en-metric-card--amber">
+      <div class="en-metric-head">
+        <span class="en-metric-icon en-metric-icon--amber" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="21" r="1"></circle>
+            <circle cx="19" cy="21" r="1"></circle>
+            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+          </svg>
+        </span>
+        <span class="en-metric-label">Orders</span>
+      </div>
+      <div class="en-metric-value">{{ dash.kpis.total_orders }}</div>
+      <div class="en-metric-trend">
+        {% if dash.kpis.new_orders %}
+          <span class="en-trend-badge en-trend-badge--warn">{{ dash.kpis.new_orders }} pending</span>
+        {% else %}
+          <span class="en-trend-badge en-trend-badge--up">All fulfilled</span>
+        {% endif %}
+        <span class="en-trend-note">· {{ dash.kpis.done_orders }} completed</span>
+      </div>
+      <div class="en-spark-wrap" data-spark="orders" data-color="#f97316" aria-hidden="true"></div>
+    </a>
+
+    <a href="{% url 'admin:main_product_changelist' %}?active__exact=1" class="en-metric-card en-metric-card--rose">
+      <div class="en-metric-head">
+        <span class="en-metric-icon en-metric-icon--rose" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </span>
+        <span class="en-metric-label">Fulfillment Rate</span>
+      </div>
+      <div class="en-metric-value">{{ dash.kpis.fulfillment_rate }}%</div>
+      <div class="en-metric-trend">
+        <span class="en-trend-badge en-trend-badge--info">{{ dash.kpis.active_products }} products</span>
+        <span class="en-trend-note">· {{ dash.kpis.total_tags }} categories</span>
+      </div>
+      <div class="en-spark-wrap" data-spark="fulfillment" data-color="#e11d48" aria-hidden="true"></div>
+    </a>
+  </section>
+
+  <!-- ── Row 2: Revenue Overview Chart + Sales by Category Donut ── -->
+  <section class="en-analytics-row" aria-label="Revenue Overview and Sales by Category">
+    <article class="en-panel en-panel--chart">
+      <div class="en-panel-head">
+        <div>
+          <h2 class="en-panel-title">Revenue Overview</h2>
+          <p class="en-panel-sub">
+            Period total: <strong id="en-chart-total">{{ dash.series.total_revenue_fmt }}</strong>
+            <span class="en-dot-sep">·</span>
+            <span id="en-chart-orders">{{ dash.series.total_orders }} orders</span>
+          </p>
+        </div>
+
+        <div class="en-range-tabs" role="tablist" aria-label="Revenue timeframe">
+          <button type="button" class="en-range-btn" data-range="daily" role="tab" aria-selected="false">Daily</button>
+          <button type="button" class="en-range-btn" data-range="weekly" role="tab" aria-selected="false">Weekly</button>
+          <button type="button" class="en-range-btn is-active" data-range="monthly" role="tab" aria-selected="true">Monthly</button>
+        </div>
+      </div>
+
+      <div class="en-chart-stage" id="en-revenue-chart-stage">
+        <div class="en-chart-tooltip" id="en-chart-tooltip" hidden>
+          <div class="en-tooltip-date" id="en-tt-date"></div>
+          <div class="en-tooltip-val" id="en-tt-val"></div>
+          <div class="en-tooltip-sub" id="en-tt-sub"></div>
+        </div>
+        <div id="en-revenue-chart" class="en-chart-svg-host" role="img" aria-label="Revenue overview area chart"></div>
+      </div>
+    </article>
+
+    <article class="en-panel en-panel--donut">
+      <div class="en-panel-head">
+        <div>
+          <h2 class="en-panel-title">Sales by Category</h2>
+          <p class="en-panel-sub">Revenue share across product categories</p>
+        </div>
+        <a href="{% url 'admin:main_producttag_changelist' %}" class="en-panel-link">Categories →</a>
+      </div>
+
+      {% if dash.sales_by_category.items %}
+        <div class="en-donut-body">
+          <div class="en-donut-visual">
+            <div id="en-sales-donut" class="en-donut-svg-host" role="img" aria-label="Sales by category donut chart"></div>
+            <div class="en-donut-center" aria-live="polite">
+              <div class="en-donut-total" id="en-donut-val">{{ dash.sales_by_category.total_compact }}</div>
+              <div class="en-donut-label" id="en-donut-lbl">Total</div>
+            </div>
+          </div>
+
+          <ul class="en-donut-legend" id="en-donut-legend">
+            {% for cat in dash.sales_by_category.items %}
+              <li>
+                <a href="{{ cat.url }}" class="en-donut-legend-row" data-cat-idx="{{ forloop.counter0 }}">
+                  <span class="en-donut-dot" style="background-color: {{ cat.color }};" aria-hidden="true"></span>
+                  <span class="en-donut-cat-name">{{ cat.name }}</span>
+                  <span class="en-donut-cat-pct">{{ cat.pct }}%</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <p class="en-panel-empty">No category sales recorded yet.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <!-- ── Row 3: Recent Orders + Catalog by Category + Top Products ── -->
+  <section class="en-ops-row" aria-label="Orders, Categories, and Top Products">
+    <article class="en-panel">
+      <div class="en-panel-head">
+        <div>
+          <h2 class="en-panel-title">Recent Orders</h2>
+          <p class="en-panel-sub">Latest customer checkouts</p>
+        </div>
+        <a href="{% url 'admin:main_order_changelist' %}" class="en-panel-link">Manage →</a>
+      </div>
+
+      <div class="en-orders-table-wrap" tabindex="0" role="region" aria-label="Recent orders table">
+        <table class="en-orders-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th class="is-num">Amount</th>
+              <th class="is-num">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in dash.recent_orders %}
+              <tr>
+                <td>
+                  <a href="{{ order.url }}" class="en-order-id">{{ order.code }}</a>
+                </td>
+                <td>
+                  <div class="en-order-cust">{{ order.customer }}</div>
+                </td>
+                <td>
+                  <span class="en-status-pill en-status-pill--{{ order.status_tone }}">{{ order.status_label }}</span>
+                </td>
+                <td class="is-num en-order-amt">{{ order.amount_fmt }}</td>
+                <td class="is-num en-order-date">{{ order.date_fmt }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="en-panel-empty">No customer orders yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="en-panel">
+      <div class="en-panel-head">
+        <div>
+          <h2 class="en-panel-title">Catalog by Category</h2>
+          <p class="en-panel-sub">{{ dash.kpis.active_products }} active products across {{ dash.kpis.total_tags }} tags</p>
+        </div>
+        <a href="{% url 'admin:main_producttag_changelist' %}" class="en-panel-link">Categories →</a>
+      </div>
+
+      <div class="en-cat-list">
+        {% for cat in dash.categories %}
+          <a href="{{ cat.url }}" class="en-cat-row">
+            <div class="en-cat-row-top">
+              <span class="en-cat-name">{{ cat.name }}</span>
+              <span class="en-cat-nums"><strong>{{ cat.count }}</strong> <small>({{ cat.share_pct }}%)</small></span>
+            </div>
+            <div class="en-cat-track" aria-hidden="true">
+              <div class="en-cat-fill" style="width: {{ cat.bar_pct }}%;"></div>
+            </div>
+          </a>
+        {% empty %}
+          <p class="en-panel-empty">No categories yet.</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="en-panel">
+      <div class="en-panel-head">
+        <div>
+          <h2 class="en-panel-title">Top Products</h2>
+          <p class="en-panel-sub">Ranked by order revenue &amp; prominence</p>
+        </div>
+        <a href="{% url 'admin:main_product_changelist' %}" class="en-panel-link">View all →</a>
+      </div>
+
+      <div class="en-top-products">
+        {% for item in dash.top_products %}
+          <a href="{{ item.url }}" class="en-top-prod-row">
+            <div class="en-top-prod-thumb">
+              {% if item.thumbnail_url %}
+                <img src="{{ item.thumbnail_url }}" alt="{{ item.name }}" loading="lazy" />
+              {% else %}
+                <span>EN</span>
+              {% endif %}
+            </div>
+            <div class="en-top-prod-info">
+              <div class="en-top-prod-name">{{ item.name }}</div>
+              <div class="en-top-prod-meta">
+                {{ item.category }}
+                {% if item.is_sold %}
+                  · {{ item.units }} {% if item.units == 1 %}unit{% else %}units{% endif %} sold
+                {% else %}
+                  · Featured on Home
+                {% endif %}
+              </div>
+            </div>
+            <div class="en-top-prod-right">
+              <div class="en-top-prod-price">{{ item.revenue_fmt }}</div>
+              {% if item.share_pct %}
+                <span class="en-top-prod-tag en-top-prod-tag--up">↑ {{ item.share_pct }}%</span>
+              {% else %}
+                <span class="en-top-prod-tag en-top-prod-tag--gold">Listed</span>
+              {% endif %}
+            </div>
+          </a>
+        {% empty %}
+          <p class="en-panel-empty">No products yet.</p>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <!-- ── Row 4: Quick Admin Modules & Recent Staff Activity ── -->
+  <section class="enstore-dash-grid" aria-label="Admin Modules and Recent Actions">
+    <div id="content-main">
+      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    </div>
+    <aside id="content-related">
+      <div class="module" id="recent-actions-module">
+        <h2>{% translate 'Recent actions' %}</h2>
+        <h3>{% translate 'My actions' %}</h3>
+        {% get_admin_log 8 as admin_log for_user user %}
+        {% if not admin_log %}
+          <p class="en-panel-empty">{% translate 'None available' %}</p>
+        {% else %}
+          <ul class="actionlist en-action-list">
+            {% for entry in admin_log %}
+              <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+                <span class="visually-hidden">
+                  {% if entry.is_addition %}{% translate 'Added:' %}{% elif entry.is_change %}{% translate 'Changed:' %}{% elif entry.is_deletion %}{% translate 'Deleted:' %}{% endif %}
+                </span>
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                  {{ entry.object_repr }}
+                {% else %}
+                  <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                {% endif %}
+                <br />
+                {% if entry.content_type %}
+                  <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
+                {% else %}
+                  <span class="mini quiet">{% translate 'Unknown content' %}</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </aside>
+  </section>
 </div>
+
+<script>
+  (function () {
+    var dataEl = document.getElementById("enstore-dashboard-data");
+    if (!dataEl) return;
+    var dashData = JSON.parse(dataEl.textContent);
+
+    function smoothPath(points) {
+      if (!points.length) return "";
+      if (points.length === 1) return "M " + points[0].x + " " + points[0].y;
+      var d = "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2);
+      for (var i = 0; i < points.length - 1; i++) {
+        var p0 = points[i === 0 ? i : i - 1];
+        var p1 = points[i];
+        var p2 = points[i + 1];
+        var p3 = points[i + 2 < points.length ? i + 2 : i + 1];
+        var cp1x = p1.x + (p2.x - p0.x) / 6;
+        var cp1y = p1.y + (p2.y - p0.y) / 6;
+        var cp2x = p2.x - (p3.x - p1.x) / 6;
+        var cp2y = p2.y - (p3.y - p1.y) / 6;
+        d +=
+          " C " +
+          cp1x.toFixed(2) +
+          " " +
+          cp1y.toFixed(2) +
+          ", " +
+          cp2x.toFixed(2) +
+          " " +
+          cp2y.toFixed(2) +
+          ", " +
+          p2.x.toFixed(2) +
+          " " +
+          p2.y.toFixed(2);
+      }
+      return d;
+    }
+
+    // 1. Render 4 KPI Sparklines
+    document.querySelectorAll(".en-spark-wrap[data-spark]").forEach(function (el) {
+      var key = el.getAttribute("data-spark");
+      var color = el.getAttribute("data-color") || "#f2a93b";
+      var vals = (dashData.sparklines && dashData.sparklines[key]) || [1, 1, 1, 1];
+      var w = 240;
+      var h = 44;
+      var padTop = 6;
+      var padBot = 2;
+      var minV = Math.min.apply(null, vals);
+      var maxV = Math.max.apply(null, vals);
+      var span = maxV - minV || 1;
+      var pts = vals.map(function (v, idx) {
+        var x = vals.length === 1 ? w / 2 : (idx / (vals.length - 1)) * w;
+        var norm = (v - minV) / span;
+        var y = h - padBot - norm * (h - padTop - padBot) * 0.78 - 4;
+        return { x: x, y: y };
+      });
+      var lineD = smoothPath(pts);
+      var areaD =
+        lineD +
+        " L " +
+        pts[pts.length - 1].x.toFixed(2) +
+        " " +
+        h +
+        " L " +
+        pts[0].x.toFixed(2) +
+        " " +
+        h +
+        " Z";
+      var gradId = "en-spark-grad-" + key;
+      el.innerHTML =
+        '<svg viewBox="0 0 ' +
+        w +
+        " " +
+        h +
+        '" preserveAspectRatio="none">' +
+        "<defs>" +
+        '<linearGradient id="' +
+        gradId +
+        '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="' +
+        color +
+        '" stop-opacity="0.34"/>' +
+        '<stop offset="100%" stop-color="' +
+        color +
+        '" stop-opacity="0.01"/>' +
+        "</linearGradient>" +
+        "</defs>" +
+        '<path d="' +
+        areaD +
+        '" fill="url(#' +
+        gradId +
+        ')"/>' +
+        '<path d="' +
+        lineD +
+        '" fill="none" stroke="' +
+        color +
+        '" stroke-width="2.2" stroke-linecap="round"/>' +
+        "</svg>";
+    });
+
+    // 2. Interactive Revenue Overview Area Chart
+    var chartHost = document.getElementById("en-revenue-chart");
+    var stage = document.getElementById("en-revenue-chart-stage");
+    var tooltip = document.getElementById("en-chart-tooltip");
+    var ttDate = document.getElementById("en-tt-date");
+    var ttVal = document.getElementById("en-tt-val");
+    var ttSub = document.getElementById("en-tt-sub");
+    var chartTotalEl = document.getElementById("en-chart-total");
+    var chartOrdersEl = document.getElementById("en-chart-orders");
+    var periodTextEl = document.getElementById("en-period-text");
+
+    function fmtMoney(n) {
+      return (
+        "$" +
+        Number(n || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      );
+    }
+
+    function fmtAxis(n) {
+      if (n >= 1000) return "$" + (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k";
+      return "$" + Math.round(n);
+    }
+
+    function renderRevenueChart(series) {
+      if (!chartHost || !series) return;
+      var labels = series.labels || [];
+      var values = series.revenue || [];
+      var orders = series.orders || [];
+      var count = labels.length;
+      if (!count) return;
+
+      var W = 680;
+      var H = 248;
+      var padL = 56;
+      var padR = 18;
+      var padT = 22;
+      var padB = 34;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+
+      var rawMax = Math.max.apply(null, values);
+      var maxY = rawMax > 0 ? Math.ceil((rawMax * 1.18) / 100) * 100 : 1000;
+      if (maxY < 100) maxY = 100;
+
+      var pts = values.map(function (v, idx) {
+        var x = count === 1 ? padL + plotW / 2 : padL + (idx / (count - 1)) * plotW;
+        var y = padT + plotH - (v / maxY) * plotH;
+        return { x: x, y: y, v: v, o: orders[idx] || 0, label: labels[idx] };
+      });
+
+      // Clamp control points so smooth curve never dips below baseline
+      var lineD = "M " + pts[0].x.toFixed(2) + " " + pts[0].y.toFixed(2);
+      var baseY = padT + plotH;
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[i === 0 ? i : i - 1];
+        var p1 = pts[i];
+        var p2 = pts[i + 1];
+        var p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+        var cp1x = p1.x + (p2.x - p0.x) / 6;
+        var cp1y = Math.min(baseY, Math.max(padT, p1.y + (p2.y - p0.y) / 6));
+        var cp2x = p2.x - (p3.x - p1.x) / 6;
+        var cp2y = Math.min(baseY, Math.max(padT, p2.y - (p3.y - p1.y) / 6));
+        lineD +=
+          " C " +
+          cp1x.toFixed(2) +
+          " " +
+          cp1y.toFixed(2) +
+          ", " +
+          cp2x.toFixed(2) +
+          " " +
+          cp2y.toFixed(2) +
+          ", " +
+          p2.x.toFixed(2) +
+          " " +
+          p2.y.toFixed(2);
+      }
+      var areaD =
+        lineD +
+        " L " +
+        pts[pts.length - 1].x.toFixed(2) +
+        " " +
+        baseY +
+        " L " +
+        pts[0].x.toFixed(2) +
+        " " +
+        baseY +
+        " Z";
+
+      // Grid lines (4 ticks)
+      var gridSvg = "";
+      for (var t = 0; t <= 4; t++) {
+        var gy = padT + (plotH * t) / 4;
+        var gv = maxY * (1 - t / 4);
+        gridSvg +=
+          '<line x1="' +
+          padL +
+          '" y1="' +
+          gy.toFixed(1) +
+          '" x2="' +
+          (W - padR) +
+          '" y2="' +
+          gy.toFixed(1) +
+          '" class="en-grid-line"/>' +
+          '<text x="' +
+          (padL - 10) +
+          '" y="' +
+          (gy + 4).toFixed(1) +
+          '" text-anchor="end" class="en-axis-text">' +
+          fmtAxis(gv) +
+          "</text>";
+      }
+
+      // X-axis labels (thin out slightly on 14-day daily view)
+      var step = count > 10 ? 2 : 1;
+      var xLabelsSvg = "";
+      pts.forEach(function (pt, idx) {
+        if (idx % step === 0 || idx === count - 1) {
+          xLabelsSvg +=
+            '<text x="' +
+            pt.x.toFixed(1) +
+            '" y="' +
+            (H - 8) +
+            '" text-anchor="middle" class="en-axis-text">' +
+            pt.label +
+            "</text>";
+        }
+      });
+
+      // Peak dot
+      var peakIdx = 0;
+      for (var k = 1; k < pts.length; k++) {
+        if (pts[k].v >= pts[peakIdx].v) peakIdx = k;
+      }
+
+      var hitSvg = "";
+      var colW = plotW / Math.max(count, 1);
+      pts.forEach(function (pt, idx) {
+        var hx = Math.max(padL, pt.x - colW / 2);
+        var hw = idx === 0 || idx === count - 1 ? colW / 2 + 12 : colW;
+        hitSvg +=
+          '<rect x="' +
+          hx.toFixed(1) +
+          '" y="' +
+          padT +
+          '" width="' +
+          hw.toFixed(1) +
+          '" height="' +
+          plotH +
+          '" fill="transparent" class="en-chart-hit" data-idx="' +
+          idx +
+          '"/>';
+      });
+
+      chartHost.innerHTML =
+        '<svg viewBox="0 0 ' +
+        W +
+        " " +
+        H +
+        '" class="en-revenue-svg">' +
+        "<defs>" +
+        '<linearGradient id="en-rev-area-grad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#f2a93b" stop-opacity="0.34"/>' +
+        '<stop offset="70%" stop-color="#d97706" stop-opacity="0.08"/>' +
+        '<stop offset="100%" stop-color="#d97706" stop-opacity="0"/>' +
+        "</linearGradient>" +
+        "</defs>" +
+        gridSvg +
+        '<path d="' +
+        areaD +
+        '" fill="url(#en-rev-area-grad)"/>' +
+        '<path d="' +
+        lineD +
+        '" fill="none" stroke="#f2a93b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<line id="en-hover-line" x1="0" y1="' +
+        padT +
+        '" x2="0" y2="' +
+        baseY +
+        '" class="en-hover-line" opacity="0"/>' +
+        '<circle id="en-hover-ring" cx="' +
+        pts[peakIdx].x.toFixed(1) +
+        '" cy="' +
+        pts[peakIdx].y.toFixed(1) +
+        '" r="9" class="en-hover-ring"/>' +
+        '<circle id="en-hover-dot" cx="' +
+        pts[peakIdx].x.toFixed(1) +
+        '" cy="' +
+        pts[peakIdx].y.toFixed(1) +
+        '" r="4.5" class="en-hover-dot"/>' +
+        xLabelsSvg +
+        hitSvg +
+        "</svg>";
+
+      var hoverLine = document.getElementById("en-hover-line");
+      var hoverDot = document.getElementById("en-hover-dot");
+      var hoverRing = document.getElementById("en-hover-ring");
+
+      var currentSeries = series;
+      var activeIdx = peakIdx;
+
+      function positionTooltip(pt) {
+        if (!stage || !tooltip) return;
+        var svgEl = chartHost.querySelector("svg");
+        if (!svgEl) return;
+        var stageRect = stage.getBoundingClientRect();
+        var svgRect = svgEl.getBoundingClientRect();
+        if (!stageRect.width || !svgRect.width) return;
+
+        var dotX = svgRect.left - stageRect.left + (pt.x / W) * svgRect.width;
+        var dotY = svgRect.top - stageRect.top + (pt.y / H) * svgRect.height;
+        var ttW = tooltip.offsetWidth || 132;
+        var ttH = tooltip.offsetHeight || 68;
+        var pad = 8;
+        var gap = 14;
+
+        var left = dotX - ttW / 2;
+        var top = dotY - ttH - gap;
+        var placement = "top";
+
+        // Flip beside or below the dot when placing above would approach the top edge
+        if (top < pad) {
+          if (dotX > stageRect.width * 0.5 && dotX - gap - ttW >= pad) {
+            placement = "left";
+            left = dotX - gap - ttW;
+            top = dotY - ttH / 2;
+          } else if (dotX + gap + ttW <= stageRect.width - pad) {
+            placement = "right";
+            left = dotX + gap;
+            top = dotY - ttH / 2;
+          } else {
+            placement = "bottom";
+            left = dotX - ttW / 2;
+            top = dotY + gap;
+          }
+        }
+
+        left = Math.max(pad, Math.min(stageRect.width - ttW - pad, left));
+        top = Math.max(pad, Math.min(stageRect.height - ttH - pad, top));
+
+        tooltip.setAttribute("data-placement", placement);
+        tooltip.style.left = Math.round(left) + "px";
+        tooltip.style.top = Math.round(top) + "px";
+      }
+
+      function focusPoint(idx, showLine) {
+        var pt = pts[idx];
+        if (!pt) return;
+        activeIdx = idx;
+        hoverDot.setAttribute("cx", pt.x.toFixed(1));
+        hoverDot.setAttribute("cy", pt.y.toFixed(1));
+        hoverRing.setAttribute("cx", pt.x.toFixed(1));
+        hoverRing.setAttribute("cy", pt.y.toFixed(1));
+        hoverLine.setAttribute("x1", pt.x.toFixed(1));
+        hoverLine.setAttribute("x2", pt.x.toFixed(1));
+        hoverLine.setAttribute("opacity", showLine ? "1" : "0.45");
+
+        ttDate.textContent = pt.label;
+        ttVal.textContent = fmtMoney(pt.v);
+        ttSub.textContent = pt.o + (pt.o === 1 ? " order" : " orders");
+        tooltip.hidden = false;
+
+        positionTooltip(pt);
+      }
+
+      focusPoint(peakIdx, false);
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(function () {
+          if (currentSeries === series && pts[activeIdx]) {
+            positionTooltip(pts[activeIdx]);
+          }
+        });
+      }
+
+      chartHost.querySelectorAll(".en-chart-hit").forEach(function (rect) {
+        rect.addEventListener("mouseenter", function () {
+          focusPoint(Number(rect.getAttribute("data-idx")), true);
+        });
+      });
+
+      if (stage) {
+        stage.onmouseleave = function () {
+          focusPoint(peakIdx, false);
+        };
+      }
+
+      window._enRepositionChartTooltip = function () {
+        if (pts[activeIdx]) positionTooltip(pts[activeIdx]);
+      };
+    }
+
+    window.addEventListener("resize", function () {
+      if (typeof window._enRepositionChartTooltip === "function") {
+        window._enRepositionChartTooltip();
+      }
+    });
+
+    renderRevenueChart(dashData.series);
+
+    // 3. Interactive Sales by Category Donut Chart
+    (function renderSalesDonut() {
+      var host = document.getElementById("en-sales-donut");
+      var valEl = document.getElementById("en-donut-val");
+      var lblEl = document.getElementById("en-donut-lbl");
+      var legend = document.getElementById("en-donut-legend");
+      var sbc = dashData.sales_by_category;
+      if (!host || !sbc || !sbc.items || !sbc.items.length) return;
+
+      var items = sbc.items;
+      var size = 188;
+      var cx = size / 2;
+      var cy = size / 2;
+      var r = 68;
+      var strokeW = 24;
+      var circ = 2 * Math.PI * r;
+      var total = items.reduce(function (acc, it) {
+        return acc + Number(it.revenue || 0);
+      }, 0) || 1;
+
+      var offset = 0;
+      var segSvg = "";
+      items.forEach(function (it, idx) {
+        var frac = Number(it.revenue || 0) / total;
+        var segLen = Math.max(frac * circ, 2);
+        segSvg +=
+          '<circle cx="' +
+          cx +
+          '" cy="' +
+          cy +
+          '" r="' +
+          r +
+          '" fill="none" stroke="' +
+          it.color +
+          '" stroke-width="' +
+          strokeW +
+          '" stroke-dasharray="' +
+          segLen.toFixed(2) +
+          " " +
+          (circ - segLen).toFixed(2) +
+          '" stroke-dashoffset="' +
+          (-offset).toFixed(2) +
+          '" class="en-donut-seg" data-cat-idx="' +
+          idx +
+          '"/>';
+        offset += segLen;
+      });
+
+      host.innerHTML =
+        '<svg viewBox="0 0 ' +
+        size +
+        " " +
+        size +
+        '" class="en-donut-svg">' +
+        '<circle cx="' +
+        cx +
+        '" cy="' +
+        cy +
+        '" r="' +
+        r +
+        '" fill="none" class="en-donut-track" stroke-width="' +
+        strokeW +
+        '"/>' +
+        '<g transform="rotate(-90 ' +
+        cx +
+        " " +
+        cy +
+        ')">' +
+        segSvg +
+        "</g></svg>";
+
+      var segs = host.querySelectorAll(".en-donut-seg");
+      var rows = legend ? legend.querySelectorAll(".en-donut-legend-row") : [];
+
+      function highlight(idx) {
+        segs.forEach(function (s, i) {
+          s.classList.toggle("is-active", i === idx);
+          s.classList.toggle("is-dim", idx !== null && i !== idx);
+        });
+        rows.forEach(function (row, i) {
+          row.classList.toggle("is-active", i === idx);
+        });
+        if (idx === null) {
+          if (valEl) valEl.textContent = sbc.total_compact;
+          if (lblEl) lblEl.textContent = "Total";
+        } else {
+          var it = items[idx];
+          if (valEl) valEl.textContent = it.revenue_compact;
+          if (lblEl) lblEl.textContent = it.name;
+        }
+      }
+
+      segs.forEach(function (s) {
+        s.addEventListener("mouseenter", function () {
+          highlight(Number(s.getAttribute("data-cat-idx")));
+        });
+        s.addEventListener("mouseleave", function () {
+          highlight(null);
+        });
+      });
+
+      rows.forEach(function (row) {
+        row.addEventListener("mouseenter", function () {
+          highlight(Number(row.getAttribute("data-cat-idx")));
+        });
+        row.addEventListener("mouseleave", function () {
+          highlight(null);
+        });
+      });
+    })();
+
+    // 4. Live Daily / Weekly / Monthly Switcher
+    var tabs = document.querySelectorAll(".en-range-btn[data-range]");
+    tabs.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var range = btn.getAttribute("data-range");
+        tabs.forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        fetch("/admin/dashboard-metrics/?range=" + encodeURIComponent(range), {
+          credentials: "same-origin",
+        })
+          .then(function (res) {
+            return res.ok ? res.json() : null;
+          })
+          .then(function (payload) {
+            if (!payload || !payload.series) return;
+            if (chartTotalEl) chartTotalEl.textContent = payload.series.total_revenue_fmt;
+            if (chartOrdersEl)
+              chartOrdersEl.textContent =
+                payload.series.total_orders +
+                (payload.series.total_orders === 1 ? " order" : " orders");
+            if (periodTextEl) periodTextEl.textContent = payload.series.period_label;
+            renderRevenueChart(payload.series);
+          })
+          .catch(function () {});
+      });
+    });
+  })();
+</script>
 {% endblock %}
 
 {% block sidebar %}{% endblock %}
