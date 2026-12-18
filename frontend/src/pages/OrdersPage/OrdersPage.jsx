@@ -17,7 +17,12 @@ const _pageRoot = styles.pageRoot;
 
 const statusBadge = (status = "") => {
   const value = status.toLowerCase();
-  if (value.includes("complete") || value.includes("deliver") || value.includes("paid")) {
+  if (
+    value.includes("complete") ||
+    value.includes("deliver") ||
+    value.includes("paid") ||
+    value.includes("done")
+  ) {
     return "badge badge-success";
   }
   if (value.includes("cancel") || value.includes("refund") || value.includes("fail")) {

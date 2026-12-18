@@ -278,6 +278,8 @@ REST_FRAMEWORK = {
         "register": "10/hour",
         "checkout": "20/min",
         "review": "15/hour",
+        "contact": "5/hour",
+        "khqr": "60/min",
     },
 }
 
@@ -313,3 +315,34 @@ STORAGES = {
         ),
     },
 }
+
+
+# ── Bakong KHQR Payments ─────────────────────────────────────
+# Leave BAKONG_DEV_TOKEN / BAKONG_ACCOUNT_ID empty to disable real Bakong
+# verification. Set KHQR_DEMO_MODE=True to generate local demo QR codes
+# (no Bakong account required) and simulate payment confirmation.
+BAKONG_DEV_TOKEN = os.environ.get("BAKONG_DEV_TOKEN", "").strip()
+BAKONG_API_BASE_URL = os.environ.get("BAKONG_API_BASE_URL", "").strip()
+BAKONG_ACCOUNT_ID = os.environ.get("BAKONG_ACCOUNT_ID", "").strip()
+KHQR_DEMO_MODE = os.environ.get("KHQR_DEMO_MODE", "False").strip().lower() in (
+    "true",
+    "1",
+    "yes",
+    "on",
+)
+KHQR_DEMO_ACCOUNT_ID = (
+    os.environ.get("KHQR_DEMO_ACCOUNT_ID", "enstore@demo").strip() or "enstore@demo"
+)
+# Optional static KHQR payload to display in demo mode (e.g. the merchant's real
+# ABA KHQR). When set, demo checkout reuses this payload instead of generating
+# a synthetic one, so scanning it opens the real merchant account.
+KHQR_DEMO_QR_PAYLOAD = os.environ.get("KHQR_DEMO_QR_PAYLOAD", "").strip()
+BAKONG_MERCHANT_NAME = os.environ.get("BAKONG_MERCHANT_NAME", "EnStore").strip() or "EnStore"
+BAKONG_MERCHANT_CITY = os.environ.get("BAKONG_MERCHANT_CITY", "Phnom Penh").strip() or "Phnom Penh"
+BAKONG_PHONE_NUMBER = os.environ.get("BAKONG_PHONE_NUMBER", "").strip()
+try:
+    BAKONG_PAYMENT_TTL_SECONDS = max(
+        60, int(os.environ.get("BAKONG_PAYMENT_TTL_SECONDS", "300"))
+    )
+except (TypeError, ValueError):
+    BAKONG_PAYMENT_TTL_SECONDS = 300

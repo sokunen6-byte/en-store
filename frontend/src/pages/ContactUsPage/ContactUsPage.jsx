@@ -1,14 +1,17 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronRight,
   Clock,
   Mail,
   MapPin,
   MessageSquare,
+  RefreshCw,
   Send,
 } from "lucide-react";
+import api from "../../services/api";
 import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./ContactUsPage.module.css";
 const _pageRoot = styles.pageRoot;
@@ -16,20 +19,55 @@ const _pageRoot = styles.pageRoot;
 export default function ContactUsPage() {
   const { t } = useTranslation();
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     message: "",
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (sending) return;
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const message = formData.message.trim();
+    if (!name || !email || !message) {
+      setError(t("contact.validationError"));
+      return;
+    }
+
+    setSending(true);
+    setError(null);
+    try {
+      await api.post("/contact/", { name, email, message });
+      setFormData((prev) => ({ ...prev, name, email, message }));
+      setSubmitted(true);
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 429) {
+        setError(t("contact.rateLimited"));
+      } else if (status === 400) {
+        setError(t("contact.validationError"));
+      } else {
+        setError(t("contact.sendFailed"));
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
   const resetForm = () => {
     setFormData({ name: "", email: "", message: "" });
+    setError(null);
     setSubmitted(false);
+  };
+
+  const updateField = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (error) setError(null);
   };
 
   return (
@@ -119,41 +157,22 @@ export default function ContactUsPage() {
                 <CheckCircle2 className="h-8 w-8" />
               </span>
               <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-                {t("contact.draftTitle")}
+                {t("contact.sentTitle")}
               </h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-(--text-muted)">
-                Thanks,{" "}
-                <span className="font-bold text-(--text-secondary)">
-                  {formData.name.split(" ")[0] || "friend"}
-                </span>
-                . Direct form submission isn&apos;t connected to a mail server
-                yet — click below to open your email app with your message
-                prefilled for{" "}
-                <span className="font-bold text-(--text-secondary)">
-                  sokunen118@outlook.com
-                </span>
-                .
+                {t("contact.sentDesc", {
+                  name: formData.name.split(" ")[0] || formData.name,
+                  email: formData.email,
+                })}
               </p>
-              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                <a
-                  href={`mailto:sokunen118@outlook.com?subject=${encodeURIComponent(
-                    `EnStore inquiry from ${formData.name}`
-                  )}&body=${encodeURIComponent(
-                    `${formData.message}\n\n— ${formData.name} (${formData.email})`
-                  )}`}
-                  className="btn btn-primary btn-sm"
-                >
-                  <Mail className="h-4 w-4" />
-                  {t("contact.openEmail")}
-                </a>
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="btn btn-outline btn-sm"
-                >
-                  {t("contact.editMessage")}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="btn btn-primary btn-sm mt-6"
+              >
+                <Send className="h-4 w-4" />
+                {t("contact.sendAnother")}
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -176,9 +195,7 @@ export default function ContactUsPage() {
                     required
                     type="text"
                     value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
+                    onChange={(e) => updateField("name", e.target.value)}
                     placeholder={t("contact.namePh")}
                     className="input-field h-12"
                   />
@@ -192,9 +209,7 @@ export default function ContactUsPage() {
                     required
                     type="email"
                     value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
+                    onChange={(e) => updateField("email", e.target.value)}
                     placeholder="you@example.com"
                     className="input-field h-12"
                   />
@@ -210,17 +225,39 @@ export default function ContactUsPage() {
                   required
                   rows={7}
                   value={formData.message}
-                  onChange={(e) =>
-                    setFormData({ ...formData, message: e.target.value })
-                  }
+                  onChange={(e) => updateField("message", e.target.value)}
                   placeholder={t("contact.messagePh")}
                   className="input-field resize-none"
+                  maxLength={5000}
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary btn-block h-12">
-                <Send className="h-4 w-4" />
-                {t("contact.sendBtn")}
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 p-3.5 text-xs font-medium text-red-600"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={sending}
+                className="btn btn-primary btn-block h-12 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {sending ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    {t("contact.sending")}
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    {t("contact.sendBtn")}
+                  </>
+                )}
               </button>
 
               <p className="text-center text-[10.5px] text-(--text-muted)">

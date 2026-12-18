@@ -64,3 +64,26 @@ All API routes are mounted under `/api/` in `backend/config/urls.py` and impleme
 | `POST` | `/api/orders/checkout/` | 🔒 Bearer | `{ "billing_address_id", "shipping_address_id" }` — converts open basket into an `Order` (`201 Created`) |
 | `GET` | `/api/orders/` | 🔒 Bearer | Lists authenticated user's orders (or all orders for `is_staff` admins), newest first |
 | `GET` | `/api/orders/<id>/` | 🔒 Bearer | Retrieves full order details, address snapshots, and `lines` |
+
+---
+
+## 6. Contact (`/api/contact/`)
+
+| Method | Endpoint | Auth | Request Body / Notes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/contact/` | Public (throttled `5/hour`) | `{ "name", "email", "message" }` — stores a `ContactMessage` for staff review in Django Admin (`201 Created`) |
+
+---
+
+## 7. Bakong KHQR Payments (`/api/payments/khqr/`)
+
+KHQR requires server-side `BAKONG_DEV_TOKEN` and `BAKONG_ACCOUNT_ID` settings. When either is blank, payment creation and verification return `503 Service Unavailable` rather than simulating a payment.
+
+| Method | Endpoint | Auth | Request Body / Notes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/payments/khqr/` | 🔒 Bearer | `{ "billing_address_id", "shipping_address_id" }` — creates a pending `PaymentIntent` for the user's open basket and returns `reference`, `status`, `amount`, `currency`, `qr` (dynamic KHQR payload), `merchant_name`, `account_id`, `expires_at`, `expires_in`, `order_id` |
+| `GET` | `/api/payments/khqr/<reference>/` | 🔒 Bearer | Returns the current payment intent (marks stale pending intents as `expired`) |
+| `POST` | `/api/payments/khqr/<reference>/verify/` | 🔒 Bearer | Queries Bakong by the KHQR MD5 checksum; only when merchant account, currency, and amount match does it atomically create the `PAID` order and mark the intent `paid`. Repeated calls are idempotent |
+| `POST` | `/api/payments/khqr/<reference>/cancel/` | 🔒 Bearer | Marks a pending intent `expired` and releases the basket for editing |
+
+While a KHQR intent is `pending` and unexpired, basket mutations (`POST /api/basket/`, `PATCH`/`DELETE /api/basket/items/<line_id>/`) and `POST /api/orders/checkout/` return `409 Conflict` until the payment is verified, cancelled, or expires.

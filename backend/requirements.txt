@@ -12,3 +12,4 @@ sqlparse==0.6.0
 asgiref==3.12.1
 gunicorn==23.0.0
 whitenoise==6.9.0
+bakong-khqr==0.7.0

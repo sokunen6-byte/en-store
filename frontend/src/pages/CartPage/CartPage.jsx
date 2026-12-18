@@ -73,6 +73,7 @@ export default function CartPage() {
   // Payment State
   const [paymentMethod, setPaymentMethod] = useState("khqr");
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [qrAddressId, setQrAddressId] = useState(null);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderError, setOrderError] = useState(null);
 
@@ -181,16 +182,16 @@ export default function CartPage() {
 
       clearCart();
       toast.success(
-        "Order Confirmed!",
-        `Order #${res.data.id} has been placed successfully.`
+        t("cartToasts.orderConfirmedTitle"),
+        t("cartToasts.orderConfirmedDesc", { id: res.data.id })
       );
       navigate(`/order-success/${res.data.id}`);
     } catch (err) {
       const msg =
         err.response?.data?.error ||
-        "Failed to place order. Ensure your delivery address is complete.";
+        t("cartToasts.orderPlaceFailed");
       setOrderError(msg);
-      toast.error("Order Failed", msg);
+      toast.error(t("cartToasts.orderFailedTitle"), msg);
     } finally {
       setPlacingOrder(false);
     }
@@ -200,8 +201,8 @@ export default function CartPage() {
   const handleProceedPayment = async () => {
     if (!isAuthenticated) {
       toast.info(
-        "Sign in required",
-        "Please log in or create an account to enter your location and pay."
+        t("cartToasts.signInTitle"),
+        t("cartToasts.signInDesc")
       );
       navigate("/login?redirect=/cart");
       return;
@@ -211,33 +212,33 @@ export default function CartPage() {
     const { fullName, phone, city, streetAddress } = deliveryForm;
 
     if (!fullName.trim()) {
-      toast.error("Recipient Name Required", "Please enter your full name in the delivery form.");
-      setOrderError("Please enter recipient name in the delivery form.");
+      toast.error(t("cartToasts.nameRequiredTitle"), t("cartToasts.nameRequiredDesc"));
+      setOrderError(t("cartToasts.nameRequiredDesc"));
       return;
     }
 
     if (!phone.trim()) {
-      toast.error("Phone Number Required", "Please enter a contact phone number for the courier.");
-      setOrderError("Please enter your phone number so our courier can reach you.");
+      toast.error(t("cartToasts.phoneRequiredTitle"), t("cartToasts.phoneRequiredDesc"));
+      setOrderError(t("cartToasts.phoneRequiredDesc"));
       return;
     }
 
     if (!streetAddress.trim()) {
-      toast.error("Street Address Required", "Please enter your street address and house number.");
-      setOrderError("Please enter your street address and house number.");
+      toast.error(t("cartToasts.streetRequiredTitle"), t("cartToasts.streetRequiredDesc"));
+      setOrderError(t("cartToasts.streetRequiredDesc"));
       return;
     }
 
     if (!city.trim()) {
-      toast.error("City / Province Required", "Please select or enter your city or province.");
-      setOrderError("Please specify your city or province.");
+      toast.error(t("cartToasts.cityRequiredTitle"), t("cartToasts.cityRequiredDesc"));
+      setOrderError(t("cartToasts.cityRequiredDesc"));
       return;
     }
 
     if (paymentMethod === "card") {
       if (!cardData.name || !cardData.number || !cardData.expiry || !cardData.cvv) {
-        toast.error("Card Details Incomplete", "Please complete card number, expiry, and CVV.");
-        setOrderError("Please enter all card details.");
+        toast.error(t("cartToasts.cardIncompleteTitle"), t("cartToasts.cardIncompleteDesc"));
+        setOrderError(t("cartToasts.cardIncompleteDesc"));
         return;
       }
     }
@@ -273,6 +274,7 @@ export default function CartPage() {
 
       if (paymentMethod === "khqr") {
         setPlacingOrder(false);
+        setQrAddressId(targetAddressId);
         setIsQRModalOpen(true);
         return;
       }
@@ -282,9 +284,9 @@ export default function CartPage() {
       console.error("Failed to prepare address/order:", err);
       const msg =
         err.response?.data?.error ||
-        "Could not save delivery location. Please verify your details.";
+        t("cartToasts.saveAddressFailed");
       setOrderError(msg);
-      toast.error("Order Failed", msg);
+      toast.error(t("cartToasts.orderFailedTitle"), msg);
       setPlacingOrder(false);
     }
   };
@@ -931,7 +933,7 @@ export default function CartPage() {
                       {t("cart.merchantLabel")}
                     </h4>
                     <p className="text-[11px] text-(--text-muted)">
-                      USD: 006 347 202 · KHR: 006 347 203
+                      {t("cart.khqrPreviewDesc")}
                     </p>
                   </div>
                 </div>
@@ -1042,7 +1044,7 @@ export default function CartPage() {
                   </span>
                   <span className="font-bold text-(--text-primary) text-right">
                     {paymentMethod === "khqr"
-                      ? "ABA' QR (EN SOKUN)"
+                      ? t("cart.khqrTitle")
                       : paymentMethod === "card"
                       ? t("cart.cardTitle")
                       : t("cart.codTitle")}
@@ -1117,14 +1119,21 @@ export default function CartPage() {
         </aside>
       </div>
 
-      {/* ABA' QR Modal */}
+      {/* Bakong KHQR Modal */}
       <BakongQRModal
         isOpen={isQRModalOpen}
         onClose={() => setIsQRModalOpen(false)}
-        onConfirmPayment={() => {
+        onPaid={(intent) => {
           setIsQRModalOpen(false);
-          executeOrderCreation(activeAddressId);
+          clearCart();
+          toast.success(
+            t("cartToasts.orderConfirmedTitle"),
+            t("cartToasts.orderConfirmedDesc", { id: intent.order_id })
+          );
+          navigate(`/order-success/${intent.order_id}`);
         }}
+        billingAddressId={qrAddressId}
+        shippingAddressId={qrAddressId}
         totalAmount={subtotal}
       />
     </div>

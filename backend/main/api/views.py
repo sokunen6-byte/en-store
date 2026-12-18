@@ -18,6 +18,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, F
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from main import exceptions, models
 from main.search_tree import build_product_tree
 from . import serializers
@@ -44,6 +45,26 @@ def _prefetch_basket(basket_id):
             "basketline_set__product__productimage_set",
         )
         .get(pk=basket_id)
+    )
+
+
+def _pending_khqr_payment_exists(user):
+    return models.PaymentIntent.objects.filter(
+        user=user,
+        status=models.PaymentIntent.PENDING,
+        expires_at__gt=timezone.now(),
+    ).exists()
+
+
+def _pending_khqr_payment_error():
+    return Response(
+        {
+            "error": (
+                "You have a pending KHQR payment. Complete or cancel it before "
+                "changing your cart."
+            )
+        },
+        status=status.HTTP_409_CONFLICT,
     )
 
 
@@ -392,6 +413,9 @@ class BasketView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+        if _pending_khqr_payment_exists(request.user):
+            return _pending_khqr_payment_error()
+
         input_serializer = serializers.BasketAddItemSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
         product_id = input_serializer.validated_data["product_id"]
@@ -439,6 +463,8 @@ class BasketItemDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def patch(self, request, line_id):
+        if _pending_khqr_payment_exists(request.user):
+            return _pending_khqr_payment_error()
         input_serializer = serializers.BasketItemUpdateSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
         q = input_serializer.validated_data["quantity"]
@@ -461,6 +487,8 @@ class BasketItemDetailView(APIView):
         return Response(serializer.data)
 
     def delete(self, request, line_id):
+        if _pending_khqr_payment_exists(request.user):
+            return _pending_khqr_payment_error()
         line = get_object_or_404(
             models.BasketLine,
             pk=line_id,
@@ -508,6 +536,8 @@ class CheckoutView(APIView):
     throttle_scope = "checkout"
 
     def post(self, request):
+        if _pending_khqr_payment_exists(request.user):
+            return _pending_khqr_payment_error()
         input_serializer = serializers.CheckoutSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
         billing_address_id = input_serializer.validated_data["billing_address_id"]

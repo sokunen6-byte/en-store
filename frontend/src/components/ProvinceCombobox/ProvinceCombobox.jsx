@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Search, ChevronDown, Check, X, MapPin, Sparkles } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./ProvinceCombobox.module.css";
 
 const CAMBODIA_PROVINCES = [
@@ -33,8 +34,9 @@ const CAMBODIA_PROVINCES = [
 export default function ProvinceCombobox({
   value,
   onChange,
-  placeholder = "Search province or city (e.g. Phnom Penh, Siem Reap)...",
+  placeholder,
 }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -144,7 +146,7 @@ export default function ProvinceCombobox({
             setSearchTerm("");
           }}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
+          placeholder={placeholder || t("province.placeholder")}
           className={`delivery-input ${styles["province-combobox-input"]}`}
         />
 
@@ -154,8 +156,8 @@ export default function ProvinceCombobox({
             <button
               type="button"
               onClick={handleClear}
-              title="Clear selection"
-              aria-label="Clear selection"
+              title={t("province.clearSelection")}
+              aria-label={t("province.clearSelection")}
               className={`${styles["combobox-clear-btn"]} flex h-6 w-6 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) cursor-pointer`}
             >
               <X className="h-3.5 w-3.5" />
@@ -167,8 +169,8 @@ export default function ProvinceCombobox({
               setIsOpen(!isOpen);
               if (!isOpen) inputRef.current?.focus();
             }}
-            title="Toggle suggestions list"
-            aria-label="Toggle suggestions"
+            title={t("province.toggleSuggestions")}
+            aria-label={t("province.toggleSuggestions")}
             className={`${styles["combobox-chevron-btn"]} flex h-7 w-7 items-center justify-center rounded-lg text-(--text-muted) transition-colors hover:bg-(--bg-surface-elevated) hover:text-(--text-primary) cursor-pointer`}
           >
             <ChevronDown
@@ -187,10 +189,10 @@ export default function ProvinceCombobox({
           <div className="flex items-center justify-between border-b border-(--border-subtle) px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-3 w-3 text-(--accent-highlight)" />
-              {searchTerm ? "Matching Suggestions" : "All Provinces & Cities"}
+              {searchTerm ? t("province.matching") : t("province.all")}
             </span>
             <span className="rounded-full bg-(--bg-surface-elevated) px-2 py-0.5 text-[10px] font-extrabold text-(--text-secondary)">
-              {filteredProvinces.length} found
+              {t("province.foundCount", { count: filteredProvinces.length })}
             </span>
           </div>
 
@@ -242,7 +244,7 @@ export default function ProvinceCombobox({
                             : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                         }`}
                       >
-                        {item.tag}
+                        {item.tag === "Capital" ? t("province.tagCapital") : t("province.tagPopular")}
                       </span>
                     )}
                     {isSelected && (
@@ -256,7 +258,7 @@ export default function ProvinceCombobox({
             {filteredProvinces.length === 0 && (
               <div className="p-5 text-center">
                 <p className="text-xs text-(--text-muted)">
-                  No province found matching &ldquo;
+                  {t("province.noneFoundPrefix")} &ldquo;
                   <strong className="text-(--text-primary)">{searchTerm}</strong>
                   &rdquo;
                 </p>
@@ -269,7 +271,7 @@ export default function ProvinceCombobox({
                     }}
                     className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-(--accent-highlight)/10 px-3 py-1.5 text-xs font-bold text-(--accent-highlight) transition-colors hover:bg-(--accent-highlight)/20 cursor-pointer"
                   >
-                    <span>Use &ldquo;{searchTerm.trim()}&rdquo; as custom location</span>
+                    <span>{t("province.useCustom", { term: searchTerm.trim() })}</span>
                     <span>→</span>
                   </button>
                 )}

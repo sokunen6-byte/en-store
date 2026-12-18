@@ -1,21 +1,29 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import useScrollToTop from "../hooks/useScrollToTop";
 
-// Page Views
-import HomePage from "../pages/HomePage/HomePage";
-import ProductsPage from "../pages/ProductsPage/ProductsPage";
-import ProductDetailPage from "../pages/ProductDetailPage/ProductDetailPage";
-import CartPage from "../pages/CartPage/CartPage";
-import CheckoutPage from "../pages/CheckoutPage/CheckoutPage";
-import OrderSuccessPage from "../pages/OrderSuccessPage/OrderSuccessPage";
-import OrdersPage from "../pages/OrdersPage/OrdersPage";
-import Login from "../components/Login/Login";
-import Register from "../components/Register/Register";
-import AboutUsPage from "../pages/AboutUsPage/AboutUsPage";
-import ContactUsPage from "../pages/ContactUsPage/ContactUsPage";
+// Lazy-loaded Page Views for smaller initial bundle
+const HomePage = lazy(() => import("../pages/HomePage/HomePage"));
+const ProductsPage = lazy(() => import("../pages/ProductsPage/ProductsPage"));
+const ProductDetailPage = lazy(() => import("../pages/ProductDetailPage/ProductDetailPage"));
+const CartPage = lazy(() => import("../pages/CartPage/CartPage"));
+const CheckoutPage = lazy(() => import("../pages/CheckoutPage/CheckoutPage"));
+const OrderSuccessPage = lazy(() => import("../pages/OrderSuccessPage/OrderSuccessPage"));
+const OrdersPage = lazy(() => import("../pages/OrdersPage/OrdersPage"));
+const Login = lazy(() => import("../components/Login/Login"));
+const Register = lazy(() => import("../components/Register/Register"));
+const AboutUsPage = lazy(() => import("../pages/AboutUsPage/AboutUsPage"));
+const ContactUsPage = lazy(() => import("../pages/ContactUsPage/ContactUsPage"));
+
+function RouteFallback() {
+  return (
+    <div className="container-page flex min-h-[50vh] items-center justify-center py-16">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-(--border-subtle) border-t-(--accent-highlight)" />
+    </div>
+  );
+}
 
 /**
  * Application routing configuration
@@ -24,7 +32,8 @@ export default function AppRoutes() {
   useScrollToTop();
 
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductsPage />} />
@@ -63,5 +72,6 @@ export default function AppRoutes() {
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }
