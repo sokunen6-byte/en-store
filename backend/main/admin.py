@@ -835,3 +835,102 @@ class ProductReviewAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("product", "user")
+
+
+# --- Contact Inbox & KHQR Payment Audit ---
+
+@admin.register(models.ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "email",
+        "message_preview",
+        "is_read",
+        "created_at",
+        "edit_action",
+    )
+    list_display_links = ("name", "email")
+    list_editable = ("is_read",)
+    list_filter = ("is_read", "created_at")
+    search_fields = ("name", "email", "message")
+    readonly_fields = ("created_at",)
+    fields = ("name", "email", "message", "is_read", "created_at")
+    ordering = ("-created_at",)
+    actions = ("mark_as_read", "mark_as_unread")
+
+    def message_preview(self, obj):
+        text = " ".join(obj.message.split())
+        return text if len(text) <= 80 else f"{text[:77]}…"
+    message_preview.short_description = "Message"
+
+    def edit_action(self, obj):
+        return _render_edit_btn("admin:main_contactmessage_change", obj.pk)
+    edit_action.short_description = "Action"
+
+    @admin.action(description="Mark selected messages as read")
+    def mark_as_read(self, request, queryset):
+        queryset.update(is_read=True)
+
+    @admin.action(description="Mark selected messages as unread")
+    def mark_as_unread(self, request, queryset):
+        queryset.update(is_read=False)
+
+
+@admin.register(models.PaymentIntent)
+class PaymentIntentAdmin(admin.ModelAdmin):
+    list_display = (
+        "reference",
+        "user",
+        "amount_display",
+        "status",
+        "order_link",
+        "created_at",
+        "expires_at",
+        "paid_at",
+    )
+    list_filter = ("status", "currency", "created_at")
+    search_fields = ("reference", "md5", "user__email", "order__id")
+    ordering = ("-created_at",)
+    list_select_related = ("user", "order")
+    readonly_fields = (
+        "reference",
+        "user",
+        "basket",
+        "billing_address",
+        "shipping_address",
+        "order",
+        "provider",
+        "amount",
+        "currency",
+        "md5",
+        "qr_payload",
+        "status",
+        "bakong_response",
+        "created_at",
+        "updated_at",
+        "expires_at",
+        "paid_at",
+    )
+    fields = readonly_fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def amount_display(self, obj):
+        return format_html('<span class="enstore-price">{} {}</span>', obj.amount, obj.currency)
+    amount_display.short_description = "Amount"
+    amount_display.admin_order_field = "amount"
+
+    def order_link(self, obj):
+        if not obj.order_id:
+            return "—"
+        return format_html(
+            '<a href="{}" class="enstore-btn-edit">#{} →</a>',
+            reverse("admin:main_order_change", args=[obj.order_id]),
+            obj.order_id,
+        )
+    order_link.short_description = "Order"
+    order_link.admin_order_field = "order_id"

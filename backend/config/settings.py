@@ -278,6 +278,8 @@ REST_FRAMEWORK = {
         "register": "10/hour",
         "checkout": "20/min",
         "review": "15/hour",
+        "contact": "5/hour",
+        "khqr": "60/min",
     },
 }
 
@@ -313,3 +315,19 @@ STORAGES = {
         ),
     },
 }
+
+
+# ── Bakong KHQR Payments ─────────────────────────────────────
+# Leave BAKONG_DEV_TOKEN / BAKONG_ACCOUNT_ID empty to disable KHQR checkout.
+BAKONG_DEV_TOKEN = os.environ.get("BAKONG_DEV_TOKEN", "").strip()
+BAKONG_API_BASE_URL = os.environ.get("BAKONG_API_BASE_URL", "").strip()
+BAKONG_ACCOUNT_ID = os.environ.get("BAKONG_ACCOUNT_ID", "").strip()
+BAKONG_MERCHANT_NAME = os.environ.get("BAKONG_MERCHANT_NAME", "EnStore").strip() or "EnStore"
+BAKONG_MERCHANT_CITY = os.environ.get("BAKONG_MERCHANT_CITY", "Phnom Penh").strip() or "Phnom Penh"
+BAKONG_PHONE_NUMBER = os.environ.get("BAKONG_PHONE_NUMBER", "").strip()
+try:
+    BAKONG_PAYMENT_TTL_SECONDS = max(
+        60, int(os.environ.get("BAKONG_PAYMENT_TTL_SECONDS", "300"))
+    )
+except (TypeError, ValueError):
+    BAKONG_PAYMENT_TTL_SECONDS = 300

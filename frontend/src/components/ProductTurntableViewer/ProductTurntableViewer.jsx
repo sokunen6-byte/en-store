@@ -9,6 +9,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./ProductTurntableViewer.module.css";
 
 function wrapIndex(index, length) {
@@ -22,6 +23,7 @@ export default function ProductTurntableViewer({
   onIndexChange,
   alt = "",
 }) {
+  const { t } = useTranslation();
   const frames = useMemo(
     () =>
       images
@@ -197,7 +199,11 @@ export default function ProductTurntableViewer({
       ref={stageRef}
       tabIndex={0}
       role="region"
-      aria-label={`${alt} 360 degree product viewer, angle ${safeIndex + 1} of ${count}`}
+      aria-label={t("turntable.regionAria", {
+        name: alt,
+        current: safeIndex + 1,
+        total: count,
+      })}
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -215,7 +221,7 @@ export default function ProductTurntableViewer({
             <img
               key={frame.id}
               src={frame.src}
-              alt={isActive ? `${alt} — ${angleDeg}° view` : ""}
+              alt={isActive ? t("turntable.angleAlt", { name: alt, angle: angleDeg }) : ""}
               aria-hidden={!isActive}
               draggable={false}
               className={`${styles.frameImg} ${
@@ -254,7 +260,7 @@ export default function ProductTurntableViewer({
           }`}
         >
           <Rotate3d className="h-3 w-3 text-(--accent-highlight)" />
-          Drag left or right to spin 360°
+          {t("turntable.dragHint")}
         </div>
       )}
 
@@ -266,8 +272,8 @@ export default function ProductTurntableViewer({
         <button
           type="button"
           onClick={() => stepBy(-1)}
-          title="Previous angle"
-          aria-label="Previous angle"
+          title={t("turntable.prevAngle")}
+          aria-label={t("turntable.prevAngle")}
           className={styles.iconBtn}
         >
           <ChevronLeft className="h-3.5 w-3.5" />
@@ -280,8 +286,8 @@ export default function ProductTurntableViewer({
             setZoomed(false);
             setAutoSpin((v) => !v);
           }}
-          title={autoSpin ? "Pause 360° spin" : "Auto-spin 360°"}
-          aria-label={autoSpin ? "Pause 360° spin" : "Auto-spin 360°"}
+          title={autoSpin ? t("turntable.pauseSpin") : t("turntable.autoSpin")}
+          aria-label={autoSpin ? t("turntable.pauseSpin") : t("turntable.autoSpin")}
           className={`${styles.spinBtn} ${
             autoSpin ? styles.spinBtnActive : ""
           }`}
@@ -291,14 +297,14 @@ export default function ProductTurntableViewer({
           ) : (
             <Play className="h-3 w-3" />
           )}
-          <span>{autoSpin ? "Spinning" : "360° Spin"}</span>
+          <span>{autoSpin ? t("turntable.spinning") : t("turntable.spin360")}</span>
         </button>
 
         <button
           type="button"
           onClick={() => stepBy(1)}
-          title="Next angle"
-          aria-label="Next angle"
+          title={t("turntable.nextAngle")}
+          aria-label={t("turntable.nextAngle")}
           className={styles.iconBtn}
         >
           <ChevronRight className="h-3.5 w-3.5" />
@@ -313,8 +319,8 @@ export default function ProductTurntableViewer({
             setAutoSpin(false);
             setZoomed((v) => !v);
           }}
-          title={zoomed ? "Reset zoom" : "Zoom inspect"}
-          aria-label={zoomed ? "Reset zoom" : "Zoom inspect"}
+          title={zoomed ? t("turntable.resetZoom") : t("turntable.zoomInspect")}
+          aria-label={zoomed ? t("turntable.resetZoom") : t("turntable.zoomInspect")}
           className={`${styles.iconBtn} ${zoomed ? styles.iconBtnActive : ""}`}
         >
           {zoomed ? (
@@ -332,8 +338,8 @@ export default function ProductTurntableViewer({
             setZoomed(false);
             onIndexChange?.(0);
           }}
-          title="Reset to front angle"
-          aria-label="Reset to front angle"
+          title={t("turntable.resetFront")}
+          aria-label={t("turntable.resetFront")}
           className={styles.iconBtn}
         >
           <RotateCcw className="h-3 w-3" />

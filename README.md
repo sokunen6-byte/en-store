@@ -344,6 +344,20 @@ CREATE DATABASE booktime;
    DB_HOST=127.0.0.1
    DB_PORT=5432
    ```
+   Optional services:
+   ```env
+   # Cloudinary media storage (falls back to local media/ when omitted)
+   CLOUDINARY_CLOUD_NAME=
+   CLOUDINARY_API_KEY=
+   CLOUDINARY_API_SECRET=
+
+   # Bakong KHQR payments (KHQR checkout is disabled when token/account are blank)
+   BAKONG_DEV_TOKEN=
+   BAKONG_ACCOUNT_ID=
+   BAKONG_MERCHANT_NAME=EnStore
+   BAKONG_MERCHANT_CITY=Phnom Penh
+   BAKONG_PAYMENT_TTL_SECONDS=300
+   ```
 5. **Apply Migrations & Create an Admin Account**:
    ```bash
    python manage.py migrate
@@ -404,6 +418,11 @@ CREATE DATABASE booktime;
 | `GET` / `POST` | `/api/addresses/` | List or create user shipping/billing addresses | 🔒 Bearer |
 | `POST` | `/api/orders/checkout/` | Convert open basket into an immutable order | 🔒 Bearer |
 | `GET` | `/api/orders/` | List user order history (or all orders for staff) | 🔒 Bearer |
+| `POST` | `/api/payments/khqr/` | Create a pending Bakong KHQR payment for the open basket | 🔒 Bearer |
+| `GET` | `/api/payments/khqr/<reference>/` | Get KHQR payment status | 🔒 Bearer |
+| `POST` | `/api/payments/khqr/<reference>/verify/` | Verify payment with Bakong; creates the PAID order once confirmed | 🔒 Bearer |
+| `POST` | `/api/payments/khqr/<reference>/cancel/` | Cancel/expire a pending KHQR payment | 🔒 Bearer |
+| `POST` | `/api/contact/` | Submit a customer contact message (stored for Django Admin) | Public |
 
 ---
 

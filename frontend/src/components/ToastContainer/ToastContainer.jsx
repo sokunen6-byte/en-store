@@ -1,17 +1,19 @@
 import React from "react";
 import { CheckCircle2, AlertCircle, Info, X, ShoppingBag } from "lucide-react";
 import { useToastStore } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./ToastContainer.module.css";
 
 export default function ToastContainer() {
   const { toasts, removeToast } = useToastStore();
+  const { t } = useTranslation();
 
   if (toasts.length === 0) return null;
 
   return (
     <div
       role="region"
-      aria-label="Notifications"
+      aria-label={t("common.notifications")}
       aria-live="polite"
       className="pointer-events-none fixed left-4 right-4 top-4 z-[9999] flex flex-col gap-2.5 sm:left-auto sm:right-5 sm:top-5 sm:w-full sm:max-w-sm"
     >
@@ -72,7 +74,7 @@ export default function ToastContainer() {
               {/* Close */}
               <button
                 onClick={() => removeToast(t.id)}
-                aria-label="Dismiss notification"
+                aria-label={t("common.dismissNotification")}
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-(--text-muted) transition-colors hover:bg-(--bg-surface-muted) hover:text-(--text-primary)"
               >
                 <X className="h-3.5 w-3.5" />

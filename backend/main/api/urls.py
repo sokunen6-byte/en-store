@@ -7,7 +7,7 @@ Maps React frontend endpoints to views in main/api/views.py.
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
-from . import views
+from . import views, contact_views, payment_views
 
 router = DefaultRouter()
 router.register(r"products", views.ProductViewSet, basename="product")
@@ -28,6 +28,15 @@ urlpatterns = [
 
     # Checkout
     path("orders/checkout/", views.CheckoutView.as_view(), name="api_checkout"),
+
+    # Bakong KHQR payments
+    path("payments/khqr/", payment_views.KhqrPaymentCreateView.as_view(), name="api_khqr_create"),
+    path("payments/khqr/<str:reference>/", payment_views.KhqrPaymentStatusView.as_view(), name="api_khqr_status"),
+    path("payments/khqr/<str:reference>/verify/", payment_views.KhqrPaymentVerifyView.as_view(), name="api_khqr_verify"),
+    path("payments/khqr/<str:reference>/cancel/", payment_views.KhqrPaymentCancelView.as_view(), name="api_khqr_cancel"),
+
+    # Contact form
+    path("contact/", contact_views.ContactMessageCreateView.as_view(), name="api_contact"),
 
     # Product image upload (Admin)
     path("products/<int:product_id>/images/", views.ProductImageUploadView.as_view(), name="api_product_image_upload"),

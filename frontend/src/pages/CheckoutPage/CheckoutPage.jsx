@@ -196,10 +196,17 @@ export default function CheckoutPage() {
       <BakongQRModal
         isOpen={isQRModalOpen}
         onClose={() => setIsQRModalOpen(false)}
-        onConfirmPayment={() => {
+        onPaid={(intent) => {
           setIsQRModalOpen(false);
-          executeOrderCreation();
+          clearCart();
+          toast.success(
+            "Order Confirmed!",
+            `Order #${intent.order_id} has been placed successfully.`
+          );
+          navigate(`/order-success/${intent.order_id}`);
         }}
+        billingAddressId={selectedAddressId}
+        shippingAddressId={selectedAddressId}
         totalAmount={totalAmount}
       />
 

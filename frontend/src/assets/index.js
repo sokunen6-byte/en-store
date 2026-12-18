@@ -6,5 +6,4 @@
 export const ASSET_PATHS = {
   logo: "/logo.png",
   placeholderProduct: "/placeholder.png",
-  abaKhqr: "/aba-khqr.jpg",
 };

@@ -338,3 +338,29 @@ class OrderSerializer(serializers.ModelSerializer):
             "date_added",
             "lines",
         )
+
+
+# ── Contact & Payment Serializers ─────────────────────────────
+
+class ContactMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = models.ContactMessage
+        fields = ("id", "name", "email", "message", "created_at")
+        read_only_fields = ("id", "created_at")
+
+    def validate_name(self, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Please enter your name.")
+        return cleaned
+
+    def validate_message(self, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Please enter a message.")
+        return cleaned
+
+
+class KhqrPaymentCreateSerializer(serializers.Serializer):
+    billing_address_id = serializers.IntegerField(min_value=1)
+    shipping_address_id = serializers.IntegerField(min_value=1)

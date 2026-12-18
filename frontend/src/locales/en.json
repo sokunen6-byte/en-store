@@ -74,7 +74,9 @@
     "addedToBasketDesc": "\"{{name}}\" is now in your cart.",
     "viewCart": "View cart",
     "couldNotAddTitle": "Could not add item",
-    "couldNotAddDesc": "Please try again in a moment."
+    "couldNotAddDesc": "Please try again in a moment.",
+    "notifications": "Notifications",
+    "dismissNotification": "Dismiss notification"
   },
   "home": {
     "heroBadge": "New season · curated essentials",
@@ -274,6 +276,7 @@
     "codSub": "Pay upon arrival",
     "codHint": "No card required",
     "merchantLabel": "Official Merchant: EN SOKUN",
+    "khqrPreviewDesc": "Pay with ABA Mobile or any Bakong banking app.",
     "viewQr": "View QR Code",
     "summaryTitle": "Order Summary",
     "summarySub": "Review total, delivery destination & payment.",
@@ -298,19 +301,28 @@
   },
   "bakong": {
     "headerTitle": "ABA' QR · KHQR",
-    "merchant": "Merchant: EN SOKUN",
+    "merchantName": "Merchant: {{name}}",
     "paidTitle": "Payment Received!",
-    "paidDesc": "Verified with ABA Bank. Finalizing order...",
+    "paidDesc": "Verified with Bakong. Finalizing your order...",
     "amountPayable": "Amount Payable",
-    "khrEquivalent": "KHR Equivalent",
+    "paymentMethodLabel": "Payment Method",
     "expired": "QR code expired",
     "validFor": "Valid for: {{time}}",
     "scanHint": "Scan with ABA Mobile or any Bakong banking app.",
-    "officialAccount": "Official ABA Bank Account: 006 347 202 (USD)",
+    "accountLabel": "Receiving account: {{account}}",
     "regenerate": "Regenerate QR Code",
     "verifying": "Verifying Payment...",
     "confirmPaid": "I Have Completed Payment",
-    "cancelOther": "Cancel / Choose another payment"
+    "cancelOther": "Cancel / Choose another payment",
+    "creating": "Preparing your QR code…",
+    "autoChecking": "Checking Bakong automatically…",
+    "notPaidYet": "No payment found yet. Complete the transfer in your banking app, then check again.",
+    "createFailed": "Could not create a KHQR code. Please try again.",
+    "verifyFailed": "Could not verify the payment right now. Please try again.",
+    "unavailable": "KHQR payment is not available right now. Please choose another payment method.",
+    "missingAddress": "Please complete your delivery address before paying.",
+    "tryAgain": "Try again",
+    "closeAria": "Close payment dialog"
   },
   "card": {
     "cardholder": "Cardholder",
@@ -406,10 +418,14 @@
     "messageLabel": "Message",
     "messagePh": "Tell us how we can help…",
     "sendBtn": "Send message",
+    "sending": "Sending…",
     "replyNote": "We normally reply within one working day.",
-    "draftTitle": "Draft ready to send",
-    "openEmail": "Open in email app",
-    "editMessage": "Edit message"
+    "sentTitle": "Message sent",
+    "sentDesc": "Thanks, {{name}}. We've received your message and will reply to {{email}} within one working day.",
+    "sendAnother": "Send another message",
+    "sendFailed": "Could not send your message. Please try again.",
+    "rateLimited": "You've sent several messages recently. Please wait a bit before trying again.",
+    "validationError": "Please enter your name, a valid email address, and a message."
   },
   "auth": {
     "loginEyebrow": "Welcome back",
@@ -434,5 +450,50 @@
     "lastName": "Last name",
     "passwordMin": "At least 8 characters",
     "creatingAccount": "Creating account…"
+  },
+  "turntable": {
+    "regionAria": "{{name}} 360 degree product viewer, angle {{current}} of {{total}}",
+    "angleAlt": "{{name}} — {{angle}}° view",
+    "dragHint": "Drag left or right to spin 360°",
+    "prevAngle": "Previous angle",
+    "nextAngle": "Next angle",
+    "pauseSpin": "Pause 360° spin",
+    "autoSpin": "Auto-spin 360°",
+    "spinning": "Spinning",
+    "spin360": "360° Spin",
+    "resetZoom": "Reset zoom",
+    "zoomInspect": "Zoom inspect",
+    "resetFront": "Reset to front angle"
+  },
+  "province": {
+    "placeholder": "Search province or city (e.g. Phnom Penh, Siem Reap)...",
+    "clearSelection": "Clear selection",
+    "toggleSuggestions": "Toggle suggestions list",
+    "matching": "Matching Suggestions",
+    "all": "All Provinces & Cities",
+    "foundCount": "{{count}} found",
+    "tagCapital": "Capital",
+    "tagPopular": "Popular",
+    "noneFoundPrefix": "No province found matching",
+    "useCustom": "Use \"{{term}}\" as custom location"
+  },
+  "cartToasts": {
+    "orderConfirmedTitle": "Order Confirmed!",
+    "orderConfirmedDesc": "Order #{{id}} has been placed successfully.",
+    "orderPlaceFailed": "Failed to place order. Ensure your delivery address is complete.",
+    "orderFailedTitle": "Order Failed",
+    "signInTitle": "Sign in required",
+    "signInDesc": "Please log in or create an account to enter your location and pay.",
+    "nameRequiredTitle": "Recipient Name Required",
+    "nameRequiredDesc": "Please enter your full name in the delivery form.",
+    "phoneRequiredTitle": "Phone Number Required",
+    "phoneRequiredDesc": "Please enter a contact phone number for the courier.",
+    "streetRequiredTitle": "Street Address Required",
+    "streetRequiredDesc": "Please enter your street address and house number.",
+    "cityRequiredTitle": "City / Province Required",
+    "cityRequiredDesc": "Please select or enter your city or province.",
+    "cardIncompleteTitle": "Card Details Incomplete",
+    "cardIncompleteDesc": "Please complete card number, expiry, and CVV.",
+    "saveAddressFailed": "Could not save delivery location. Please verify your details."
   }
 }
