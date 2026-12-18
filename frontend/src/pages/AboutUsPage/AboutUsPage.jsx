@@ -10,37 +10,27 @@ import {
   Store,
   Truck,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./AboutUsPage.module.css";
 const _pageRoot = styles.pageRoot;
 
-const VALUES = [
-  {
-    icon: Store,
-    title: "Curated, not crowded",
-    text: "We choose a small number of pieces we genuinely love — quality over endless aisles.",
-  },
-  {
-    icon: Truck,
-    title: "Packed with care",
-    text: "Every order is checked, wrapped and dispatched with the attention it deserves.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Trust in every click",
-    text: "Secure accounts, protected checkout and honest stock information, always.",
-  },
-];
-
 export default function AboutUsPage() {
+  const { t } = useTranslation();
+
+  const values = [
+    { icon: Store, title: t("about.val1Title"), text: t("about.val1Text") },
+    { icon: Truck, title: t("about.val2Title"), text: t("about.val2Text") },
+    { icon: ShieldCheck, title: t("about.val3Title"), text: t("about.val3Text") },
+  ];
   return (
     <div className="container-page py-10 transition-colors duration-200">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <span className="text-(--text-secondary)">About us</span>
+        <span className="text-(--text-secondary)">{t("footer.aboutUs")}</span>
       </nav>
 
       {/* Intro */}
@@ -53,29 +43,27 @@ export default function AboutUsPage() {
           <div className="reveal-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] backdrop-blur-sm">
               <Sparkles className="h-3 w-3 text-(--accent-highlight)" />
-              Our story
+              {t("about.eyebrow")}
             </span>
             <h1 className="mt-5 max-w-xl text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
-              A small store with a{" "}
+              {t("about.title1")}{" "}
               <span className="italic text-(--accent-highlight)">
-                big heart.
+                {t("about.titleAccent")}
               </span>
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-(--hero-muted) sm:text-base">
-              EnStore began with a simple idea: shopping online should feel
-              considered, not chaotic. We bring together books, technology,
-              fashion and home essentials that earn their place in your life.
+              {t("about.lead")}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/products" className="btn btn-accent group">
-                Explore the collection
+                {t("about.explore")}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 to="/contact-us"
                 className="btn border-white/20 bg-white/[0.04] text-(--hero-text) hover:border-white/35 hover:bg-white/[0.10]"
               >
-                Say hello
+                {t("about.sayHello")}
               </Link>
             </div>
           </div>
@@ -84,14 +72,14 @@ export default function AboutUsPage() {
           <div className="reveal-up reveal-delay-2 relative rounded-[1.5rem] border border-white/10 bg-white/[0.05] p-6 backdrop-blur-sm sm:p-8">
             <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-(--hero-muted)">
               <Heart className="h-3.5 w-3.5 text-(--accent-highlight)" />
-              What we stand for
+              {t("about.standFor")}
             </div>
 
             <div className="mt-6 divide-y divide-white/10">
               {[
-                { value: "100%", label: "Carefully chosen pieces" },
-                { value: "1–3 days", label: "Typical delivery window" },
-                { value: "30 days", label: "No-fuss returns" },
+                { value: "100%", label: t("about.stat1") },
+                { value: t("about.stat2Val"), label: t("about.stat2") },
+                { value: t("about.stat3Val"), label: t("about.stat3") },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -113,27 +101,24 @@ export default function AboutUsPage() {
       {/* Story */}
       <section className="mt-14 grid gap-10 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div>
-          <span className="eyebrow">Why EnStore</span>
+          <span className="eyebrow">{t("about.whyEyebrow")}</span>
           <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.03em] text-(--text-primary) sm:text-4xl">
-            Fewer things, chosen better.
+            {t("about.whyTitle")}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-(--text-muted)">
-            We&apos;re a full-stack boutique built by people who care about the
-            details — from the weight of a good book to the finish on a pair of
-            headphones.
+            {t("about.whyP1")}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-(--text-muted)">
-            Our catalogue is intentionally small. Each product is picked for how
-            it looks, how it lasts and how it fits into a real everyday routine.
+            {t("about.whyP2")}
           </p>
           <Link to="/products" className="link-arrow mt-6">
-            See what we&apos;ve chosen
+            {t("about.seeChosen")}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         <div className="grid gap-3">
-          {VALUES.map((value) => {
+          {values.map((value) => {
             const Icon = value.icon;
             return (
               <div
@@ -166,15 +151,15 @@ export default function AboutUsPage() {
             </span>
             <div>
               <h2 className="text-xl font-semibold text-(--text-primary)">
-                Questions, ideas or just a hello?
+                {t("about.ctaTitle")}
               </h2>
               <p className="mt-1 text-sm text-(--text-muted)">
-                We read every message and usually reply within one working day.
+                {t("about.ctaSub")}
               </p>
             </div>
           </div>
           <Link to="/contact-us" className="btn btn-primary shrink-0">
-            Contact us
+            {t("about.contactUs")}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

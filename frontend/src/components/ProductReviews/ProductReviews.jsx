@@ -18,6 +18,7 @@ import {
 } from "../../services/reviewsApi";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 
 const RATING_LEVELS = [5, 4, 3, 2, 1];
 const RATING_LABELS = {
@@ -142,6 +143,7 @@ function extractApiError(err, fallback) {
 }
 
 export default function ProductReviews({ productId, onSummaryChange }) {
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const onSummaryChangeRef = useRef(onSummaryChange);
   useEffect(() => {
@@ -340,17 +342,17 @@ export default function ProductReviews({ productId, onSummaryChange }) {
     >
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className="eyebrow">Customer feedback</span>
+          <span className="eyebrow">{t("reviews.eyebrow")}</span>
           <h2
             id="product-reviews-heading"
             className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-(--text-primary) sm:text-3xl"
           >
-            Ratings &amp; reviews
+            {t("reviews.heading")}
           </h2>
         </div>
         {!loading && !error && (
           <p className="text-xs font-bold text-(--text-secondary)">
-            {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+            {t("reviews.totalReviews", { count: reviewCount })}
           </p>
         )}
       </div>
@@ -372,7 +374,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
             <AlertCircle className="h-6 w-6" />
           </span>
           <h3 className="mt-4 text-lg font-semibold text-(--text-primary)">
-            Unable to load reviews
+            {t("reviews.unableToLoad")}
           </h3>
           <p className="mt-1.5 max-w-sm text-sm text-(--text-secondary)">
             {error}
@@ -383,7 +385,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
             className="btn btn-primary btn-sm mt-5"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       ) : (
@@ -396,17 +398,15 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                   {reviewCount > 0 ? averageRating.toFixed(1) : "—"}
                 </p>
                 <p className="mt-1.5 text-[11px] font-bold text-(--text-secondary)">
-                  out of 5
+                  {t("reviews.outOf5")}
                 </p>
               </div>
               <div className="min-w-0">
                 <StarDisplay rating={averageRating} size="lg" />
                 <p className="mt-1.5 text-xs font-semibold text-(--text-secondary)">
                   {reviewCount > 0
-                    ? `Based on ${reviewCount} ${
-                        reviewCount === 1 ? "review" : "reviews"
-                      }`
-                    : "No ratings yet"}
+                    ? t("reviews.basedOn", { count: reviewCount })
+                    : t("reviews.noRatingsYet")}
                 </p>
               </div>
             </div>
@@ -454,10 +454,10 @@ export default function ProductReviews({ productId, onSummaryChange }) {
               <div className="flex flex-col items-start justify-between gap-4 rounded-[1.5rem] border border-(--border-subtle) bg-(--bg-surface) p-5 shadow-(--shadow-card) sm:flex-row sm:items-center sm:p-6">
                 <div>
                   <h3 className="text-base font-semibold text-(--text-primary)">
-                    Share your experience
+                    {t("reviews.shareTitle")}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-(--text-secondary)">
-                    Sign in to rate this product and help other shoppers decide.
+                    {t("reviews.shareDesc")}
                   </p>
                 </div>
                 <Link
@@ -465,7 +465,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                   className="btn btn-primary btn-sm shrink-0"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  Sign in to write a review
+                  {t("reviews.signInToReview")}
                 </Link>
               </div>
             ) : userReview && !editing ? (
@@ -473,11 +473,11 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="badge badge-accent">Your review</span>
+                      <span className="badge badge-accent">{t("reviews.yourReview")}</span>
                       {userReview.verified_purchase && (
                         <span className="badge badge-success">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          Verified Purchase
+                          {t("reviews.verifiedPurchase")}
                         </span>
                       )}
                     </div>
@@ -496,7 +496,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                       className="btn btn-outline btn-sm"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
-                      Edit
+                      {t("reviews.edit")}
                     </button>
                     <button
                       type="button"
@@ -504,7 +504,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                       className="btn btn-sm border-(--danger)/30 bg-(--danger-soft) text-(--danger) hover:bg-(--danger) hover:text-white"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Delete
+                      {t("reviews.delete")}
                     </button>
                   </div>
                 </div>
@@ -515,7 +515,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                     className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--danger)/30 bg-(--danger-soft) px-4 py-3 text-xs"
                   >
                     <span className="font-bold text-(--text-primary)">
-                      Remove your review permanently?
+                      {t("reviews.confirmDeletePrompt")}
                     </span>
                     <div className="flex items-center gap-2">
                       <button
@@ -524,7 +524,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                         disabled={deleting}
                         className="btn btn-outline btn-sm"
                       >
-                        Cancel
+                        {t("common.cancel")}
                       </button>
                       <button
                         type="button"
@@ -532,7 +532,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                         disabled={deleting}
                         className="btn btn-sm bg-(--danger) text-white hover:opacity-90"
                       >
-                        {deleting ? "Deleting…" : "Confirm delete"}
+                        {deleting ? t("reviews.deleting") : t("reviews.confirmDelete")}
                       </button>
                     </div>
                   </div>
@@ -555,12 +555,10 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h3 className="text-base font-semibold text-(--text-primary)">
-                      {editing ? "Edit your review" : "Write a review"}
+                      {editing ? t("reviews.editTitle") : t("reviews.writeTitle")}
                     </h3>
                     <p className="mt-0.5 text-xs text-(--text-secondary)">
-                      {editing
-                        ? "Update your rating or thoughts below."
-                        : "Tell other shoppers what you liked or what could be better."}
+                      {editing ? t("reviews.editSub") : t("reviews.writeSub")}
                     </p>
                   </div>
                   {editing && (
@@ -569,7 +567,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                       onClick={cancelEditing}
                       className="btn btn-ghost btn-sm"
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </button>
                   )}
                 </div>
@@ -585,7 +583,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                 )}
 
                 <div>
-                  <span className="field-label">Your rating</span>
+                  <span className="field-label">{t("reviews.yourRating")}</span>
                   <StarSelector
                     value={rating}
                     onChange={setRating}
@@ -595,7 +593,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
 
                 <div>
                   <label htmlFor="review-title" className="field-label">
-                    Title <span className="font-medium lowercase text-(--text-muted)">(optional)</span>
+                    {t("reviews.titleLabel")} <span className="font-medium lowercase text-(--text-muted)">({t("common.optional")})</span>
                   </label>
                   <input
                     id="review-title"
@@ -603,7 +601,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                     maxLength={120}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Summarize your thoughts in a few words"
+                    placeholder={t("reviews.titlePlaceholder")}
                     disabled={submitting}
                     className="input-field"
                   />
@@ -612,7 +610,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label htmlFor="review-comment" className="field-label !mb-0">
-                      Review
+                      {t("reviews.reviewLabel")}
                     </label>
                     <span className="text-[11px] font-semibold text-(--text-secondary)">
                       {comment.length}/2000
@@ -625,7 +623,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                     maxLength={2000}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="Share details about quality, fit, or everyday use…"
+                    placeholder={t("reviews.commentPlaceholder")}
                     disabled={submitting}
                     className="input-field resize-y"
                   />
@@ -639,7 +637,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                       disabled={submitting}
                       className="btn btn-outline btn-sm"
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </button>
                   )}
                   <button
@@ -648,12 +646,10 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                     className="btn btn-primary btn-sm"
                   >
                     {submitting
-                      ? editing
-                        ? "Saving…"
-                        : "Submitting…"
+                      ? t("reviews.submitting")
                       : editing
-                      ? "Save changes"
-                      : "Submit review"}
+                      ? t("reviews.update")
+                      : t("reviews.submit")}
                   </button>
                 </div>
               </form>
@@ -666,7 +662,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                   <MessageSquare className="h-5 w-5" />
                 </span>
                 <p className="mt-3 text-sm font-semibold text-(--text-primary)">
-                  No reviews yet — be the first to share your thoughts
+                  {t("reviews.noCustomerReviews")}
                 </p>
               </div>
             ) : otherReviews.length > 0 ? (
@@ -685,7 +681,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                         {review.verified_purchase && (
                           <span className="badge badge-success">
                             <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            Verified Purchase
+                            {t("reviews.verifiedPurchase")}
                           </span>
                         )}
                       </div>

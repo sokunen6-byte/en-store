@@ -4,10 +4,12 @@ import { ArrowUpRight, Check, Plus, Star } from "lucide-react";
 import { useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductImage from "../ProductImage/ProductImage";
 import styles from "./ProductCard.module.css";
 
 export default function ProductCard({ product }) {
+  const { t } = useTranslation();
   const { addToCart } = useCartStore();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const navigate = useNavigate();
@@ -31,16 +33,16 @@ export default function ProductCard({ product }) {
     if (ok) {
       setAdded(true);
       toast.success(
-        "Added to basket",
-        `"${product.name}" is now in your cart.`,
+        t("common.addedToBasketTitle"),
+        t("common.addedToBasketDesc", { name: product.name }),
         {
-          label: "View cart",
+          label: t("common.viewCart"),
           onClick: () => navigate("/cart"),
         }
       );
       setTimeout(() => setAdded(false), 1600);
     } else {
-      toast.error("Could not add item", error || "Please try again in a moment.");
+      toast.error(t("common.couldNotAddTitle"), error || t("common.couldNotAddDesc"));
     }
   };
 
@@ -94,12 +96,12 @@ export default function ProductCard({ product }) {
                 background: product.in_stock ? "var(--success)" : "var(--danger)",
               }}
             />
-            {product.in_stock ? "In stock" : "Sold out"}
+            {product.in_stock ? t("common.inStock") : t("common.soldOut")}
           </span>
 
           {/* Hover cue */}
           <span className="absolute inset-x-2.5 bottom-2.5 translate-y-2 rounded-full bg-(--hero-ink)/90 px-3 py-2 text-center text-[9px] font-extrabold uppercase tracking-[0.16em] text-(--hero-text) opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-            View details
+            {t("common.viewDetails")}
           </span>
         </Link>
 
@@ -143,7 +145,7 @@ export default function ProductCard({ product }) {
       <div className={`${styles["product-card-footer"]} mt-auto`}>
         <div>
           <p className="text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-(--text-muted)">
-            Price
+            {t("common.price")}
           </p>
           <p className={`${styles["product-card-price"]} mt-0.5 leading-none`}>
             ${parseFloat(product.price).toFixed(2)}
@@ -164,12 +166,12 @@ export default function ProductCard({ product }) {
           {added ? (
             <>
               <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-              Added
+              {t("common.added")}
             </>
           ) : (
             <>
               <Plus className="h-3.5 w-3.5 stroke-[2.6]" />
-              {product.in_stock ? "Add" : "Sold out"}
+              {product.in_stock ? t("common.add") : t("common.soldOut")}
             </>
           )}
         </button>

@@ -10,24 +10,26 @@ import {
   Truck,
 } from "lucide-react";
 import BrandMark from "../BrandMark/BrandMark";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./Footer.module.css";
-
-const SHOP_LINKS = [
-  { to: "/products", label: "All products" },
-  { to: "/cart", label: "Shopping cart" },
-  { to: "/payment", label: "Payment" },
-  { to: "/orders", label: "My orders" },
-];
-
-const COMPANY_LINKS = [
-  { to: "/", label: "Home" },
-  { to: "/about-us", label: "About us" },
-  { to: "/contact-us", label: "Contact" },
-];
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
+  const { t } = useTranslation();
+
+  const shopLinks = [
+    { to: "/products", label: t("footer.allProducts") },
+    { to: "/cart", label: t("footer.shoppingCart") },
+    { to: "/payment", label: t("footer.payment") },
+    { to: "/orders", label: t("footer.myOrders") },
+  ];
+
+  const companyLinks = [
+    { to: "/", label: t("footer.home") },
+    { to: "/about-us", label: t("footer.aboutUs") },
+    { to: "/contact-us", label: t("footer.contact") },
+  ];
   return (
     <footer className={styles["footer-root"]}>
       {/* ── Closing call to action ─────────────────────── */}
@@ -41,14 +43,13 @@ export default function Footer() {
             <div className="max-w-xl">
               <span className="eyebrow text-(--accent-highlight)">
                 <Sparkles className="h-3.5 w-3.5" />
-                The EnStore edit
+                {t("footer.ctaEyebrow")}
               </span>
               <h2 className="mt-3 text-2xl font-semibold leading-tight sm:text-3xl">
-                Bring something lovely home.
+                {t("footer.ctaTitle")}
               </h2>
               <p className="mt-2 text-sm text-(--hero-muted)">
-                Thoughtfully chosen books, technology and daily essentials —
-                delivered to your door.
+                {t("footer.ctaDesc")}
               </p>
             </div>
 
@@ -56,7 +57,7 @@ export default function Footer() {
               to="/products"
               className="btn btn-inverse group shrink-0"
             >
-              Start browsing
+              {t("footer.ctaButton")}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
@@ -74,27 +75,26 @@ export default function Footer() {
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-(--text-muted)">
-              A calm, curated corner of the internet for books, tech, fashion
-              and the little things that make a day better.
+              {t("footer.brandDesc")}
             </p>
             <div className="mt-5 flex flex-wrap gap-4 text-[11px] font-semibold text-(--text-muted)">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="h-3.5 w-3.5 text-(--accent-highlight)" />
-                Fast delivery
+                {t("footer.fastDelivery")}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-(--accent-highlight)" />
-                Secure checkout
+                {t("footer.secureCheckout")}
               </span>
             </div>
           </div>
 
           <div>
             <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-(--text-primary)">
-              Shop
+              {t("footer.shopTitle")}
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {SHOP_LINKS.map((link) => (
+              {shopLinks.map((link) => (
                 <li key={link.to}>
                   <Link
                     to={link.to}
@@ -109,10 +109,10 @@ export default function Footer() {
 
           <div>
             <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-(--text-primary)">
-              Company
+              {t("footer.companyTitle")}
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {COMPANY_LINKS.map((link) => (
+              {companyLinks.map((link) => (
                 <li key={link.to}>
                   <Link
                     to={link.to}
@@ -127,7 +127,7 @@ export default function Footer() {
                   to="/login"
                   className="text-sm text-(--text-muted) transition-colors hover:text-(--accent-highlight)"
                 >
-                  Sign in
+                  {t("footer.signIn")}
                 </Link>
               </li>
             </ul>
@@ -135,7 +135,7 @@ export default function Footer() {
 
           <div>
             <h3 className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-(--text-primary)">
-              Need a hand?
+              {t("footer.helpTitle")}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-(--text-muted)">
               <li className="flex items-start gap-2.5">
@@ -149,11 +149,11 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-(--accent-highlight)" />
-                Siem Reap, Cambodia
+                {t("footer.location")}
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-(--accent-highlight)" />
-                Mon – Sat, 8:00 – 22:00
+                {t("footer.hours")}
               </li>
             </ul>
           </div>
@@ -162,7 +162,7 @@ export default function Footer() {
         {/* ── Bottom bar ───────────────────────────────── */}
         <div className={styles["footer-bottom-bar"]}>
           <p className="text-[11px] text-(--text-muted)">
-            &copy; {CURRENT_YEAR} EnStore. All rights reserved.
+            {t("footer.rights", { year: CURRENT_YEAR })}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -177,7 +177,7 @@ export default function Footer() {
           </div>
 
           <p className="text-[11px] text-(--text-muted)">
-            Built with React &amp; Django
+            {t("footer.builtWith")}
           </p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Folder, Search, Tag } from "lucide-react";
 import api from "../../services/api";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./SearchSuggestTree.module.css";
 
 function HighlightText({ text, query }) {
@@ -27,6 +28,7 @@ export default function SearchSuggestTree({
   onViewAll,
   className = "",
 }) {
+  const { t } = useTranslation();
   const [data, setData] = useState({ query: "", tree: [], categories: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -51,7 +53,7 @@ export default function SearchSuggestTree({
       } catch {
         if (!cancelled) {
           setData({ query: trimmed, tree: [], categories: [] });
-          setError("Could not load suggestions.");
+          setError(t("search.loadError"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -62,7 +64,7 @@ export default function SearchSuggestTree({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, open, retryCount]);
+  }, [query, open, retryCount, t]);
 
   if (!open) return null;
 
@@ -79,7 +81,7 @@ export default function SearchSuggestTree({
       {loading && !hasTree ? (
         <div className={styles.statusRow}>
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-(--border-strong) border-t-(--accent-highlight)" />
-          <span>Searching catalogue tree…</span>
+          <span>{t("search.searching")}</span>
         </div>
       ) : error ? (
         <div role="alert" className={styles.emptyState}>
@@ -89,14 +91,14 @@ export default function SearchSuggestTree({
             onClick={() => setRetryCount((c) => c + 1)}
             className="ml-1 font-bold text-(--accent-highlight) hover:underline"
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       ) : !hasTree && !hasCategories ? (
         <div className={styles.emptyState}>
           {trimmed
-            ? <>No matching products or categories for &ldquo;{trimmed}&rdquo;</>
-            : "No suggestions available right now."}
+            ? t("search.noMatch", { query: trimmed })
+            : t("search.noSuggestions")}
         </div>
       ) : (
         <div className={styles.treeBody}>
@@ -105,7 +107,7 @@ export default function SearchSuggestTree({
             <div className={styles.categoriesWrap}>
               <div className={styles.sectionLabel}>
                 <Tag className="h-3 w-3 text-(--accent-highlight)" />
-                <span>Categories</span>
+                <span>{t("search.categories")}</span>
               </div>
               <div className={styles.chipRow}>
                 {data.categories.map((cat) => (
@@ -196,7 +198,7 @@ export default function SearchSuggestTree({
                                       : "text-(--danger)"
                                   }
                                 >
-                                  {prod.in_stock ? "In stock" : "Sold out"}
+                                  {prod.in_stock ? t("common.inStock") : t("common.soldOut")}
                                 </span>
                               </span>
                             </span>
@@ -222,7 +224,7 @@ export default function SearchSuggestTree({
         >
           <Search className="h-3.5 w-3.5 text-(--accent-highlight)" />
           <span>
-            See all results for &ldquo;<strong>{trimmed}</strong>&rdquo;
+            {t("search.seeAll")} &ldquo;<strong>{trimmed}</strong>&rdquo;
           </span>
           <ArrowRight className="ml-auto h-3.5 w-3.5" />
         </button>

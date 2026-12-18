@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import { API_ORIGIN } from "../../config/constants";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
 import CircularGallery from "../../components/CircularGallery/CircularGallery";
@@ -24,69 +25,30 @@ import "./HomePage.css";
 import styles from "./HomePage.module.css";
 const _pageRoot = styles.pageRoot;
 
-const TRUST_ITEMS = [
-  {
-    icon: Truck,
-    title: "Fast delivery",
-    text: "Doorstep in 1–3 days",
-  },
-  {
-    icon: RefreshCw,
-    title: "30-day returns",
-    text: "Easy exchanges",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure checkout",
-    text: "Protected payments",
-  },
-  {
-    icon: CreditCard,
-    title: "Pay your way",
-    text: "Card, KHQR or cash",
-  },
-];
-
-const HOW_IT_WORKS_STEPS = [
-  {
-    step: "01",
-    icon: Search,
-    title: "Discover & Inspect",
-    description:
-      "Browse by category, use instant search suggestions, and inspect multi-angle product photos with live stock availability.",
-  },
-  {
-    step: "02",
-    icon: ShoppingBag,
-    title: "Add to Your Bag",
-    description:
-      "Adjust quantities anytime in one synced cart. Sign in to save your basket across devices and quick-fill saved addresses.",
-  },
-  {
-    step: "03",
-    icon: MapPin,
-    title: "Delivery & Payment",
-    description:
-      "Enter your delivery location and pay your way with ABA' QR (KHQR), Credit/Debit Card, or Cash on Delivery.",
-  },
-  {
-    step: "04",
-    icon: PackageCheck,
-    title: "Track to Your Door",
-    description:
-      "Get instant order confirmation and follow live status updates from packing to doorstep delivery in 1–3 days.",
-  },
-];
-
-const STORE_HIGHLIGHTS = [
-  "Live inventory updates",
-  "ABA' KHQR, Card & COD",
-  "Free delivery over $50",
-  "30-day easy returns",
-];
-
 export default function HomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+
+  const trustItems = [
+    { icon: Truck, title: t("home.trust1Title"), text: t("home.trust1Text") },
+    { icon: RefreshCw, title: t("home.trust2Title"), text: t("home.trust2Text") },
+    { icon: ShieldCheck, title: t("home.trust3Title"), text: t("home.trust3Text") },
+    { icon: CreditCard, title: t("home.trust4Title"), text: t("home.trust4Text") },
+  ];
+
+  const howItWorksSteps = [
+    { step: "01", icon: Search, title: t("home.step1Title"), description: t("home.step1Desc") },
+    { step: "02", icon: ShoppingBag, title: t("home.step2Title"), description: t("home.step2Desc") },
+    { step: "03", icon: MapPin, title: t("home.step3Title"), description: t("home.step3Desc") },
+    { step: "04", icon: PackageCheck, title: t("home.step4Title"), description: t("home.step4Desc") },
+  ];
+
+  const storeHighlights = [
+    t("home.highlight1"),
+    t("home.highlight2"),
+    t("home.highlight3"),
+    t("home.highlight4"),
+  ];
   const [products, setProducts] = useState([]);
   const [landingProducts, setLandingProducts] = useState([]);
   const [galleryProducts, setGalleryProducts] = useState([]);
@@ -119,7 +81,7 @@ export default function HomePage() {
       } catch (err) {
         console.error("Failed to load home page data:", err);
         if (!cancelled) {
-          setError("We couldn't load the storefront right now. Please try again.");
+          setError(t("home.loadError"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -129,7 +91,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [retryCount]);
+  }, [retryCount, t]);
 
   // Build gallery items from the pinned /api/gallery/ list
   const galleryItems = galleryProducts
@@ -171,30 +133,28 @@ export default function HomePage() {
               <div className="hero-copy reveal-up">
                 <span className="hero-badge">
                   <Sparkles />
-                  New season · curated essentials
+                  {t("home.heroBadge")}
                 </span>
 
                 <h1 className="hero-title">
-                  Beautiful goods
-                  <br /> for{" "}
-                  <span className="hero-accent">everyday living.</span>
+                  {t("home.heroTitle1")}
+                  <br />{" "}
+                  <span className="hero-accent">{t("home.heroTitleAccent")}</span>
                 </h1>
 
                 <p className="hero-lead">
-                  A considered collection of books, technology, fashion and home.
-                  Live stock, an effortless cart and secure checkout — all in one
-                  calm place.
+                  {t("home.heroLead")}
                 </p>
               </div>
 
               <div className="hero-cta-panel reveal-up reveal-delay-1">
                 <div className="hero-actions">
                   <Link to="/products" className="btn btn-accent hero-btn-primary">
-                    Shop the collection
+                    {t("home.shopCollection")}
                     <ArrowRight />
                   </Link>
                   <a href="#how-it-works" className="btn hero-btn-secondary">
-                    How it works
+                    {t("home.howItWorksBtn")}
                   </a>
                 </div>
 
@@ -203,17 +163,17 @@ export default function HomePage() {
                     <p className="hero-stat-value">
                       {loading ? "—" : products.length}
                     </p>
-                    <p className="hero-stat-label">Curated products</p>
+                    <p className="hero-stat-label">{t("home.statProducts")}</p>
                   </div>
                   <div className="hero-stat">
                     <p className="hero-stat-value">
                       {loading ? "—" : tags.length}
                     </p>
-                    <p className="hero-stat-label">Categories</p>
+                    <p className="hero-stat-label">{t("home.statCategories")}</p>
                   </div>
                   <div className="hero-stat">
-                    <p className="hero-stat-value">Free</p>
-                    <p className="hero-stat-label">Delivery over $50</p>
+                    <p className="hero-stat-value">{t("home.statFreeVal")}</p>
+                    <p className="hero-stat-label">{t("home.statFreeLabel")}</p>
                   </div>
                 </div>
               </div>
@@ -253,7 +213,7 @@ export default function HomePage() {
       <section className="trust-section">
         <div className="trust-card">
           <div className="trust-grid">
-            {TRUST_ITEMS.map((item) => {
+            {trustItems.map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.title} className="trust-item">
@@ -280,19 +240,18 @@ export default function HomePage() {
           <div>
             <span className="eyebrow">
               <Sparkles className="h-3.5 w-3.5" />
-              About EnStore · How it works
+              {t("home.howEyebrow")}
             </span>
             <h2 className="section-heading">
-              Thoughtful shopping, made effortless.
+              {t("home.howTitle")}
             </h2>
             <p className="section-sub section-sub--wide">
-              Everything you need to know about our curated storefront and how
-              to go from browsing to doorstep delivery in minutes.
+              {t("home.howSub")}
             </p>
           </div>
 
           <Link to="/about-us" className="link-arrow section-link">
-            Our story
+            {t("home.ourStory")}
             <ArrowUpRight />
           </Link>
         </div>
@@ -301,25 +260,19 @@ export default function HomePage() {
           {/* Left: Store Description Card */}
           <div className="store-about-card">
             <div>
-              <span className="store-about-kicker">Welcome to EnStore</span>
+              <span className="store-about-kicker">{t("home.aboutKicker")}</span>
               <h3 className="store-about-title">
-                Curated everyday goods in one calm place.
+                {t("home.aboutTitle")}
               </h3>
               <p className="store-about-body">
-                EnStore brings together handpicked electronics, books, fashion,
-                and home essentials — each listed with real-time stock status,
-                clear USD &amp; KHR pricing, and detailed multi-angle product
-                views so you always know exactly what you&apos;re ordering.
+                {t("home.aboutBody1")}
               </p>
               <p className="store-about-body">
-                Whether you&apos;re picking up a single essential or building a
-                full basket, your cart stays synced to your account and checks
-                out seamlessly with Cambodia-ready payment options and reliable
-                nationwide shipping.
+                {t("home.aboutBody2")}
               </p>
 
               <ul className="store-highlights">
-                {STORE_HIGHLIGHTS.map((item) => (
+                {storeHighlights.map((item) => (
                   <li key={item} className="store-highlight-item">
                     <CheckCircle2 />
                     <span>{item}</span>
@@ -330,18 +283,18 @@ export default function HomePage() {
 
             <div className="store-about-actions">
               <Link to="/products" className="btn btn-primary">
-                <span>Browse catalogue</span>
+                <span>{t("home.browseCatalogue")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/cart" className="btn btn-outline">
-                <span>Cart &amp; payment</span>
+                <span>{t("home.cartAndPayment")}</span>
               </Link>
             </div>
           </div>
 
           {/* Right: 4-Step How This Website Works */}
           <div className="how-steps-grid">
-            {HOW_IT_WORKS_STEPS.map((item, idx) => {
+            {howItWorksSteps.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <article
@@ -356,7 +309,7 @@ export default function HomePage() {
                     <span className="how-step-num">
                       <span className="how-step-num-fill" aria-hidden="true" />
                       <span className="how-step-dot" aria-hidden="true" />
-                      <span className="how-step-label">Step {item.step}</span>
+                      <span className="how-step-label">{t("home.stepLabel", { step: item.step })}</span>
                     </span>
                   </div>
                   <h3 className="how-step-title">{item.title}</h3>
@@ -374,24 +327,23 @@ export default function HomePage() {
           <div>
             <span className="eyebrow">
               <Flame className="h-3.5 w-3.5" />
-              Customer favorites
+              {t("home.bestEyebrow")}
             </span>
-            <h2 className="section-heading">Best Sellers</h2>
+            <h2 className="section-heading">{t("home.bestTitle")}</h2>
             <p className="section-sub">
-              Our most sought-after pieces — everyday upgrades and standout
-              essentials shoppers come back for most.
+              {t("home.bestSub")}
             </p>
           </div>
 
           <div className="flex flex-col items-start gap-1.5 sm:items-end">
             <Link to="/products" className="link-arrow section-link">
-              View all products
+              {t("home.viewAllProducts")}
               <ArrowUpRight />
             </Link>
             {!loading && (
               <p className="product-count">
                 {landingProducts.length}{" "}
-                {landingProducts.length === 1 ? "piece" : "pieces"}
+                {landingProducts.length === 1 ? t("common.piece") : t("common.pieces")}
               </p>
             )}
           </div>
@@ -408,14 +360,14 @@ export default function HomePage() {
             <span className="empty-icon">
               <RefreshCw />
             </span>
-            <h3 className="empty-title">Unable to load products</h3>
+            <h3 className="empty-title">{t("home.unableTitle")}</h3>
             <p className="empty-text">{error}</p>
             <button
               type="button"
               onClick={handleRetry}
               className="btn btn-primary btn-sm empty-btn"
             >
-              Try again
+              {t("common.tryAgain")}
             </button>
           </div>
         ) : landingProducts.length > 0 ? (
@@ -428,7 +380,7 @@ export default function HomePage() {
 
             <div className="mt-10 flex justify-center">
               <Link to="/products" className="btn btn-primary group">
-                <span>View more Products</span>
+                <span>{t("home.viewMoreProducts")}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -438,13 +390,12 @@ export default function HomePage() {
             <span className="empty-icon">
               <ShoppingBag />
             </span>
-            <h3 className="empty-title">Nothing here just yet</h3>
+            <h3 className="empty-title">{t("home.emptyTitle")}</h3>
             <p className="empty-text">
-              Our best sellers are being refreshed. Explore the full catalogue
-              in the meantime.
+              {t("home.emptyText")}
             </p>
             <Link to="/products" className="btn btn-primary btn-sm empty-btn">
-              Browse everything
+              {t("home.browseEverything")}
             </Link>
           </div>
         )}

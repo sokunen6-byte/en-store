@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { X, QrCode, CheckCircle2, Clock, RefreshCw, ShieldCheck } from "lucide-react";
 import abaQrImage from "../../assets/aba-khqr.jpg";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./BakongQRModal.module.css";
 
 export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, totalAmount }) {
+  const { t } = useTranslation();
   const [timeLeft, setTimeLeft] = useState(300);
   const [processing, setProcessing] = useState(false);
   const [paid, setPaid] = useState(false);
@@ -103,10 +105,10 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
             </div>
             <div>
               <h3 id="bakong-qr-title" className="font-extrabold text-base tracking-tight leading-tight flex items-center gap-1.5">
-                ABA&apos; QR · KHQR
+                {t("bakong.headerTitle")}
               </h3>
               <p className="text-[11px] text-red-100 font-medium">
-                Merchant: EN SOKUN
+                {t("bakong.merchant")}
               </p>
             </div>
           </div>
@@ -128,10 +130,10 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                 <CheckCircle2 className="w-10 h-10" />
               </div>
               <h4 className="text-xl font-black text-(--text-primary)">
-                Payment Received!
+                {t("bakong.paidTitle")}
               </h4>
               <p className="text-xs text-(--text-muted)">
-                Verified with ABA Bank. Finalizing order...
+                {t("bakong.paidDesc")}
               </p>
             </div>
           ) : (
@@ -140,7 +142,7 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
               <div className="bg-(--bg-surface-elevated) rounded-2xl p-3 border border-(--border-subtle) flex items-center justify-between px-4">
                 <div className="text-left">
                   <span className="text-[10px] font-bold text-(--text-muted) uppercase tracking-wider block">
-                    Amount Payable
+                    {t("bakong.amountPayable")}
                   </span>
                   <span className="text-xl font-black text-(--text-primary)">
                     ${totalAmount.toFixed(2)}
@@ -148,7 +150,7 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] font-bold text-(--text-muted) uppercase tracking-wider block">
-                    KHR Equivalent
+                    {t("bakong.khrEquivalent")}
                   </span>
                   <span className="text-xs font-bold text-[#E1251B]">
                     ៛ {khrAmount.toLocaleString()} KHR
@@ -167,17 +169,17 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                 {/* Expiry Timer */}
                 <div className={`mt-2 flex items-center justify-center gap-1.5 text-xs font-bold py-1 px-3 rounded-full ${isExpired ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-700"}`}>
                   <Clock className={`w-3.5 h-3.5 ${isExpired ? "text-red-600" : "text-amber-600"}`} />
-                  <span>{isExpired ? "QR code expired" : `Valid for: ${timeFormatted}`}</span>
+                  <span>{isExpired ? t("bakong.expired") : t("bakong.validFor", { time: timeFormatted })}</span>
                 </div>
               </div>
 
               <div className="space-y-1 text-center">
                 <p className="text-xs font-medium text-(--text-muted) leading-relaxed">
-                  Scan with <strong className="text-(--text-primary)">ABA Mobile</strong> or any Bakong banking app.
+                  {t("bakong.scanHint")}
                 </p>
                 <p className="text-[11px] text-(--text-muted) flex items-center justify-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  Official ABA Bank Account: 006 347 202 (USD)
+                  {t("bakong.officialAccount")}
                 </p>
               </div>
 
@@ -190,7 +192,7 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                     className="w-full py-3.5 bg-(--accent-cta) hover:bg-(--accent-cta-hover) text-(--accent-cta-text) font-extrabold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4" />
-                    Regenerate QR Code
+                    {t("bakong.regenerate")}
                   </button>
                 ) : (
                   <button
@@ -202,12 +204,12 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                     {processing ? (
                       <>
                         <RefreshCw className="w-4 h-4 animate-spin" />
-                        Verifying Payment...
+                        {t("bakong.verifying")}
                       </>
                     ) : (
                       <>
                         <QrCode className="w-4 h-4" />
-                        I Have Completed Payment
+                        {t("bakong.confirmPaid")}
                       </>
                     )}
                   </button>
@@ -218,7 +220,7 @@ export default function BakongQRModal({ isOpen, onClose, onConfirmPayment, total
                   onClick={handleClose}
                   className="w-full py-2 text-xs font-semibold text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer"
                 >
-                  Cancel / Choose another payment
+                  {t("bakong.cancelOther")}
                 </button>
               </div>
             </>

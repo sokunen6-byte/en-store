@@ -1,8 +1,10 @@
 import React from "react";
 import { CreditCard, Lock, ShieldCheck } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./CreditCardForm.module.css";
 
 export default function CreditCardForm({ cardData, onChange }) {
+  const { t } = useTranslation();
   const formatCardNumber = (val) => {
     const raw = val.replace(/\D/g, "").slice(0, 16);
     return raw.replace(/(\d{4})/g, "$1 ").trim();
@@ -43,15 +45,15 @@ export default function CreditCardForm({ cardData, onChange }) {
         <div className="flex items-end justify-between z-10 text-xs">
           <div>
             <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-              Cardholder
+              {t("card.cardholder")}
             </div>
             <div className="font-bold tracking-wide uppercase text-slate-200">
-              {cardData.name || "YOUR NAME"}
+              {cardData.name || t("card.yourName")}
             </div>
           </div>
           <div className="text-right">
             <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-              Expires
+              {t("card.expires")}
             </div>
             <div className="font-mono font-bold text-slate-200">
               {cardData.expiry || "MM/YY"}
@@ -64,7 +66,7 @@ export default function CreditCardForm({ cardData, onChange }) {
       <div className="space-y-4">
         <div>
           <label className="field-label" htmlFor="card-number-input">
-            Card Number
+            {t("card.cardNumber")}
           </label>
           <div className="relative">
             <CreditCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-muted)" />
@@ -85,7 +87,7 @@ export default function CreditCardForm({ cardData, onChange }) {
 
         <div>
           <label className="field-label" htmlFor="card-name-input">
-            Cardholder Name
+            {t("card.cardholderName")}
           </label>
           <input
             id="card-name-input"
@@ -102,7 +104,7 @@ export default function CreditCardForm({ cardData, onChange }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="field-label" htmlFor="card-expiry-input">
-              Expiry Date
+              {t("card.expiryDate")}
             </label>
             <input
               id="card-expiry-input"
@@ -121,10 +123,10 @@ export default function CreditCardForm({ cardData, onChange }) {
           <div>
             <div className="flex items-center justify-between">
               <label className="field-label" htmlFor="card-cvv-input">
-                CVV / CVC
+                {t("card.cvv")}
               </label>
               <span className="text-[10px] text-(--text-muted) mb-1 font-semibold flex items-center gap-1">
-                <Lock className="w-2.5 h-2.5" /> 3 digits
+                <Lock className="w-2.5 h-2.5" /> {t("card.threeDigits")}
               </span>
             </div>
             <input
@@ -145,7 +147,7 @@ export default function CreditCardForm({ cardData, onChange }) {
 
       <div className="flex items-center gap-2 text-xs text-(--text-muted) pt-1 bg-(--bg-surface-elevated) p-3 rounded-xl border border-(--border-subtle)">
         <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-        <span>End-to-end 256-bit encrypted card processing.</span>
+        <span>{t("card.encryptedNote")}</span>
       </div>
     </div>
   );

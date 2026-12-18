@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ChevronRight, RefreshCw, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import api from "../../services/api";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import SkeletonCard from "../../components/SkeletonCard/SkeletonCard";
 import SearchSuggestTree from "../../components/SearchSuggestTree/SearchSuggestTree";
 import styles from "./ProductsPage.module.css";
 
 export default function ProductsPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const urlTag = searchParams.get("tag") || "all";
@@ -55,11 +57,11 @@ export default function ProductsPage() {
       setProducts(res.data);
     } catch (err) {
       console.error("Failed to load products:", err);
-      setError("We couldn't load the catalogue. Please check your connection and try again.");
+      setError(t("products.loadError"));
     } finally {
       setLoading(false);
     }
-  }, [selectedTag, search, sort]);
+  }, [selectedTag, search, sort, t]);
 
   useEffect(() => {
     async function fetchTags() {
@@ -93,10 +95,10 @@ export default function ProductsPage() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <span className="text-(--text-secondary)">Shop</span>
+        <span className="text-(--text-secondary)">{t("common.shop")}</span>
       </nav>
 
       {/* Page intro */}
@@ -107,14 +109,13 @@ export default function ProductsPage() {
           <div>
             <span className="eyebrow text-[10px]">
               <SlidersHorizontal className="h-3 w-3" />
-              Browse the catalogue
+              {t("products.eyebrow")}
             </span>
             <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-3xl">
-              The collection
+              {t("products.title")}
             </h1>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-(--text-muted) sm:text-[13px]">
-              Books, technology, fashion and home essentials — thoughtfully
-              selected and ready to ship to your door.
+              {t("products.subtitle")}
             </p>
           </div>
 
@@ -124,7 +125,7 @@ export default function ProductsPage() {
                 {loading ? "—" : products.length}
               </p>
               <p className="mt-1 text-[8.5px] font-extrabold uppercase tracking-[0.15em] text-(--text-muted)">
-                {products.length === 1 ? "Piece" : "Pieces"}
+                {products.length === 1 ? t("common.piece") : t("common.pieces")}
               </p>
             </div>
             <div className="hidden rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-3.5 py-2 text-center sm:block">
@@ -132,7 +133,7 @@ export default function ProductsPage() {
                 {tags.length}
               </p>
               <p className="mt-1 text-[8.5px] font-extrabold uppercase tracking-[0.15em] text-(--text-muted)">
-                Categories
+                {t("products.categories")}
               </p>
             </div>
           </div>
@@ -155,7 +156,7 @@ export default function ProductsPage() {
               setSearch(e.target.value);
               setSuggestOpen(true);
             }}
-            placeholder="Search by product name or category…"
+            placeholder={t("products.searchPlaceholder")}
             className="input-field h-11 pl-10 pr-10"
           />
           {search && (
@@ -193,7 +194,7 @@ export default function ProductsPage() {
             className="select-field h-11"
             aria-label="Filter by category"
           >
-            <option value="all">All categories</option>
+            <option value="all">{t("products.allCategories")}</option>
             {tags.map((tag) => (
               <option key={tag.id} value={tag.slug}>
                 {tag.name}
@@ -207,9 +208,9 @@ export default function ProductsPage() {
             className="select-field h-11"
             aria-label="Sort products"
           >
-            <option value="default">Featured first</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
+            <option value="default">{t("products.sortFeatured")}</option>
+            <option value="price_asc">{t("products.sortPriceAsc")}</option>
+            <option value="price_desc">{t("products.sortPriceDesc")}</option>
           </select>
 
           {hasFilters && (
@@ -218,7 +219,7 @@ export default function ProductsPage() {
               className="btn btn-outline btn-sm col-span-2 h-11 justify-center sm:col-span-1"
             >
               <X className="h-3.5 w-3.5" />
-              Reset
+              {t("common.reset")}
             </button>
           )}
         </div>
@@ -229,8 +230,8 @@ export default function ProductsPage() {
       <div className="mb-4 mt-3.5 flex items-center justify-between gap-3">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-(--text-muted)">
           {loading
-            ? "Gathering pieces…"
-            : `${products.length} ${products.length === 1 ? "piece" : "pieces"} found`}
+            ? t("products.gathering")
+            : t("products.foundCount", { count: products.length })}
         </p>
         {selectedTag !== "all" && (
           <span className="badge badge-accent normal-case tracking-normal">
@@ -255,7 +256,7 @@ export default function ProductsPage() {
             <AlertCircle className="h-7 w-7" />
           </span>
           <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-            Unable to load products
+            {t("products.unableTitle")}
           </h2>
           <p className="mt-2 max-w-sm text-sm text-(--text-muted)">{error}</p>
           <button
@@ -264,7 +265,7 @@ export default function ProductsPage() {
             className="btn btn-primary mt-6"
           >
             <RefreshCw className="h-4 w-4" />
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       ) : products.length > 0 ? (
@@ -279,14 +280,13 @@ export default function ProductsPage() {
             <SearchX className="h-7 w-7" />
           </span>
           <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-            No matches found
+            {t("products.noMatchTitle")}
           </h2>
           <p className="mt-2 max-w-sm text-sm text-(--text-muted)">
-            We couldn&apos;t find anything for those filters. Try a different
-            search or browse the full collection.
+            {t("products.noMatchDesc")}
           </p>
           <button onClick={clearFilters} className="btn btn-primary mt-6">
-            Clear filters
+            {t("common.reset")}
           </button>
         </div>
       )}

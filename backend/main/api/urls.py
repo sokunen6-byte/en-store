@@ -1,3 +1,9 @@
+"""
+EnStore Storefront API URLs (mounted at /api/ in config/urls.py)
+
+Maps React frontend endpoints to views in main/api/views.py.
+"""
+
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView

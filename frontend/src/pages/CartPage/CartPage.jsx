@@ -29,6 +29,7 @@ import api from "../../services/api";
 import { useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductImage from "../../components/ProductImage/ProductImage";
 import BakongQRModal from "../../components/BakongQRModal/BakongQRModal";
 import CreditCardForm from "../../components/CreditCardForm/CreditCardForm";
@@ -40,6 +41,7 @@ const _pageRoot = styles.pageRoot;
 const FREE_DELIVERY_THRESHOLD = 50;
 
 export default function CartPage() {
+  const { t } = useTranslation();
   const { cart, loading, fetchCart, updateQuantity, removeFromCart, clearCart } =
     useCartStore();
   const { isAuthenticated, user } = useAuthStore();
@@ -316,25 +318,25 @@ export default function CartPage() {
           </span>
           <span className="eyebrow mt-6 flex items-center justify-center gap-1.5">
             <Eye className="h-3 w-3 text-(--accent-highlight)" />
-            Guest View Mode
+            {t("cart.guestEyebrow")}
           </span>
           <h1 className="mt-2 text-3xl font-semibold text-(--text-primary) sm:text-4xl">
-            Sign in to start ordering
+            {t("cart.guestTitle")}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-(--text-muted)">
-            You are currently browsing EnStore as a guest. To add pieces to your bag and place an order, please sign in with your account or register if you are new.
+            {t("cart.guestDesc")}
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link to="/login?redirect=/cart" className="btn btn-primary">
               <LogIn className="h-4 w-4" />
-              Sign in to account
+              {t("cart.signInAccount")}
             </Link>
             <Link to="/register?redirect=/cart" className="btn btn-outline">
               <UserPlus className="h-4 w-4" />
-              Create new account
+              {t("cart.createAccount")}
             </Link>
             <Link to="/products" className="btn btn-outline">
-              Browse collection
+              {t("cart.browseCollection")}
             </Link>
           </div>
         </div>
@@ -346,20 +348,20 @@ export default function CartPage() {
         <span className="flex h-20 w-20 items-center justify-center rounded-full border border-(--border-subtle) bg-(--bg-surface) text-(--text-muted) shadow-(--shadow-card)">
           <ShoppingBag className="h-9 w-9 stroke-1" />
         </span>
-        <span className="eyebrow mt-6">Your basket</span>
+        <span className="eyebrow mt-6">{t("cart.emptyEyebrow")}</span>
         <h1 className="mt-2 text-3xl font-semibold text-(--text-primary) sm:text-4xl">
-          It&apos;s feeling a little empty
+          {t("cart.emptyTitle")}
         </h1>
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-(--text-muted)">
-          Add a few thoughtfully chosen pieces and they&apos;ll appear here, ready for checkout.
+          {t("cart.emptyDesc")}
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <Link to="/products" className="btn btn-primary">
-            Browse the collection
+            {t("cart.browseCollection")}
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link to="/" className="btn btn-outline">
-            Back home
+            {t("cart.backHome")}
           </Link>
         </div>
       </div>
@@ -377,28 +379,28 @@ export default function CartPage() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <span className="text-(--text-secondary)">Cart &amp; Checkout</span>
+        <span className="text-(--text-secondary)">{t("cart.breadcrumb")}</span>
       </nav>
 
       {/* Header */}
       <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <span className="eyebrow">Direct Checkout</span>
+          <span className="eyebrow">{t("cart.eyebrow")}</span>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-4xl">
-            Shopping Cart &amp; Order
+            {t("cart.title")}
           </h1>
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold text-(--text-muted)">
           <span className="inline-flex items-center gap-1 rounded-full bg-(--bg-surface-elevated) px-3 py-1 font-bold text-(--text-primary)">
-            {itemCount} {itemCount === 1 ? "item" : "items"}
+            {itemCount} {itemCount === 1 ? t("common.item") : t("common.items")}
           </span>
           <span>·</span>
           <span className="text-(--success) font-bold flex items-center gap-1">
             <ShieldCheck className="h-4 w-4" />
-            Verified Secure
+            {t("cart.verifiedSecure")}
           </span>
         </div>
       </div>
@@ -419,14 +421,14 @@ export default function CartPage() {
               <div className="flex items-center gap-2.5">
                 <ShoppingBag className="h-5 w-5 text-(--accent-highlight)" />
                 <h2 className="text-base font-bold text-(--text-primary)">
-                  Your Bag ({itemCount})
+                  {t("cart.yourBag", { count: itemCount })}
                 </h2>
               </div>
               <Link
                 to="/products"
                 className="text-xs font-bold text-(--accent-highlight) hover:underline flex items-center gap-1"
               >
-                + Add more items
+                {t("cart.addMore")}
               </Link>
             </div>
 
@@ -466,7 +468,7 @@ export default function CartPage() {
                           {product?.name}
                         </Link>
                         <p className="mt-1 text-xs font-semibold text-(--text-muted)">
-                          ${parseFloat(product?.price || 0).toFixed(2)} each
+                          ${parseFloat(product?.price || 0).toFixed(2)} {t("common.each")}
                         </p>
                       </div>
                     </div>
@@ -542,10 +544,10 @@ export default function CartPage() {
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-(--text-primary)">
-                    Delivery Location &amp; Shipping Address
+                    {t("cart.deliveryTitle")}
                   </h2>
                   <p className="text-[11px] text-(--text-muted) mt-0.5">
-                    Fill in where you&apos;d like your order delivered
+                    {t("cart.deliverySub")}
                   </p>
                 </div>
               </div>
@@ -554,14 +556,14 @@ export default function CartPage() {
               {isAuthenticated && savedAddresses.length > 0 && (
                 <div className="saved-addr-pill flex items-center gap-2 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) px-3 py-2">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-(--accent-highlight) whitespace-nowrap">
-                    Quick-fill:
+                    {t("cart.quickFill")}
                   </span>
                   <select
                     value={activeAddressId || ""}
                     onChange={handleSelectSavedAddress}
                     className="text-xs font-semibold bg-transparent text-(--text-primary) focus:outline-none cursor-pointer min-w-0 max-w-[200px]"
                   >
-                    <option value="">Saved address…</option>
+                    <option value="">{t("cart.savedAddress")}</option>
                     {savedAddresses.map((addr) => (
                       <option key={addr.id} value={addr.id}>
                         {addr.name} · {addr.city}
@@ -576,18 +578,18 @@ export default function CartPage() {
               <div className="mx-6 mb-6 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    Sign in to enter delivery details
+                    {t("cart.signInDeliveryTitle")}
                   </h3>
                   <p className="mt-1 text-xs text-(--text-muted)">
-                    Log in or create an account to fill in your location and complete your order.
+                    {t("cart.signInDeliveryDesc")}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Link to="/login?redirect=/cart" className="btn btn-primary btn-sm">
-                    Log in
+                    {t("nav.login")}
                   </Link>
                   <Link to="/register?redirect=/cart" className="btn btn-outline btn-sm">
-                    Sign up
+                    {t("nav.register")}
                   </Link>
                 </div>
               </div>
@@ -598,7 +600,7 @@ export default function CartPage() {
                 <div className="delivery-step">
                   <div className="delivery-step-label">
                     <span className="step-badge">1</span>
-                    <span className="step-title">Contact Information</span>
+                    <span className="step-title">{t("cart.step1")}</span>
                   </div>
 
                   <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
@@ -606,13 +608,13 @@ export default function CartPage() {
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <UserCheck className="delivery-field-icon" />
-                        Recipient Full Name
+                        {t("cart.fullName")}
                         <span className="required-star">*</span>
                       </label>
                       <input
                         required
                         type="text"
-                        placeholder="e.g. Sokha Ronal"
+                        placeholder={t("cart.fullNamePh")}
                         value={deliveryForm.fullName}
                         onChange={(e) => updateDeliveryField("fullName", e.target.value)}
                         className="delivery-input"
@@ -623,7 +625,7 @@ export default function CartPage() {
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <Phone className="delivery-field-icon" />
-                        Contact Phone Number
+                        {t("cart.phone")}
                         <span className="required-star">*</span>
                       </label>
                       <div className="delivery-input-phone-wrap">
@@ -643,8 +645,8 @@ export default function CartPage() {
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <FileText className="delivery-field-icon" />
-                        Email for Updates
-                        <span className="optional-tag">optional</span>
+                        {t("cart.emailUpdates")}
+                        <span className="optional-tag">{t("common.optional")}</span>
                       </label>
                       <input
                         type="email"
@@ -663,7 +665,7 @@ export default function CartPage() {
                 <div className="delivery-step">
                   <div className="delivery-step-label">
                     <span className="step-badge">2</span>
-                    <span className="step-title">Province, City &amp; District</span>
+                    <span className="step-title">{t("cart.step2")}</span>
                   </div>
 
                   <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
@@ -671,7 +673,7 @@ export default function CartPage() {
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <MapPin className="delivery-field-icon" />
-                        City / Province
+                        {t("cart.cityProvince")}
                         <span className="required-star">*</span>
                       </label>
                       <ProvinceCombobox
@@ -685,13 +687,13 @@ export default function CartPage() {
                     {/* District */}
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
-                        Khan / District
+                        {t("cart.district")}
                         <span className="required-star">*</span>
                       </label>
                       <input
                         required
                         type="text"
-                        placeholder="e.g. Chamkar Mon, Sen Sok, Daun Penh"
+                        placeholder={t("cart.districtPh")}
                         value={deliveryForm.district}
                         onChange={(e) => updateDeliveryField("district", e.target.value)}
                         className="delivery-input"
@@ -701,13 +703,13 @@ export default function CartPage() {
                     {/* Sangkat */}
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
-                        Sangkat / Commune
+                        {t("cart.sangkat")}
                         <span className="required-star">*</span>
                       </label>
                       <input
                         required
                         type="text"
-                        placeholder="e.g. BKK 1, Tuol Tum Poung, Phsar Thmey"
+                        placeholder={t("cart.sangkatPh")}
                         value={deliveryForm.sangkat}
                         onChange={(e) => updateDeliveryField("sangkat", e.target.value)}
                         className="delivery-input"
@@ -717,8 +719,8 @@ export default function CartPage() {
                     {/* Postal Code */}
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
-                        Postal / ZIP Code
-                        <span className="optional-tag">optional</span>
+                        {t("cart.postalCode")}
+                        <span className="optional-tag">{t("common.optional")}</span>
                       </label>
                       <input
                         type="text"
@@ -735,20 +737,20 @@ export default function CartPage() {
                 <div className="delivery-step">
                   <div className="delivery-step-label">
                     <span className="step-badge">3</span>
-                    <span className="step-title">House, Street &amp; Building</span>
+                    <span className="step-title">{t("cart.step3")}</span>
                   </div>
 
                   <div className="delivery-fields-grid grid grid-cols-1 gap-3.5">
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <Building className="delivery-field-icon" />
-                        Street Address &amp; House / Building No.
+                        {t("cart.streetAddress")}
                         <span className="required-star">*</span>
                       </label>
                       <input
                         required
                         type="text"
-                        placeholder="House #28, Street 302, near Russian Market"
+                        placeholder={t("cart.streetPh")}
                         value={deliveryForm.streetAddress}
                         onChange={(e) => updateDeliveryField("streetAddress", e.target.value)}
                         className="delivery-input"
@@ -757,12 +759,12 @@ export default function CartPage() {
 
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
-                        Apt / Floor / Unit
-                        <span className="optional-tag">optional</span>
+                        {t("cart.aptUnit")}
+                        <span className="optional-tag">{t("common.optional")}</span>
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. 4th Fl, Rm 402"
+                        placeholder={t("cart.aptPh")}
                         value={deliveryForm.buildingUnit}
                         onChange={(e) => updateDeliveryField("buildingUnit", e.target.value)}
                         className="delivery-input"
@@ -775,19 +777,19 @@ export default function CartPage() {
                 <div className="delivery-step delivery-step--last">
                   <div className="delivery-step-label">
                     <span className="step-badge step-badge--note">✎</span>
-                    <span className="step-title">Delivery Instructions &amp; Landmark</span>
+                    <span className="step-title">{t("cart.step4")}</span>
                   </div>
 
                   <div className="delivery-fields-grid">
                     <div className="delivery-field-wrap">
                       <label className="delivery-field-label">
                         <FileText className="delivery-field-icon" />
-                        Note or Landmark
-                        <span className="optional-tag">optional</span>
+                        {t("cart.noteLandmark")}
+                        <span className="optional-tag">{t("common.optional")}</span>
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. Opposite Brown Coffee, call 10 mins before arrival"
+                        placeholder={t("cart.notePh")}
                         value={deliveryForm.deliveryNotes}
                         onChange={(e) => updateDeliveryField("deliveryNotes", e.target.value)}
                         className="delivery-input"
@@ -810,10 +812,10 @@ export default function CartPage() {
                 <CreditCard className="h-5 w-5 text-(--accent-highlight)" />
                 <div>
                   <h2 className="text-base font-bold text-(--text-primary)">
-                    Payment Method
+                    {t("cart.paymentTitle")}
                   </h2>
                   <p className="text-[11px] text-(--text-muted)">
-                    Choose how you would like to pay
+                    {t("cart.paymentSub")}
                   </p>
                 </div>
               </div>
@@ -841,13 +843,13 @@ export default function CartPage() {
                 </div>
                 <div>
                   <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
-                    ABA&apos; QR · KHQR
+                    {t("cart.khqrTitle")}
                   </p>
                   <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
-                    ABA Mobile &amp; Apps
+                    {t("cart.khqrSub")}
                   </p>
                   <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
-                    Instant scan to pay
+                    {t("cart.khqrHint")}
                   </p>
                 </div>
               </label>
@@ -873,13 +875,13 @@ export default function CartPage() {
                 </div>
                 <div>
                   <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
-                    Credit / Debit Card
+                    {t("cart.cardTitle")}
                   </p>
                   <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
-                    Visa, MasterCard, JCB
+                    {t("cart.cardSub")}
                   </p>
                   <p className="text-[10px] text-(--text-muted) mt-1">
-                    Encrypted SSL
+                    {t("cart.cardHint")}
                   </p>
                 </div>
               </label>
@@ -905,13 +907,13 @@ export default function CartPage() {
                 </div>
                 <div>
                   <p className="font-extrabold text-xs sm:text-sm text-(--text-primary) leading-tight">
-                    Cash on Delivery
+                    {t("cart.codTitle")}
                   </p>
                   <p className="text-[10px] text-(--text-muted) mt-0.5 leading-snug">
-                    Pay upon arrival
+                    {t("cart.codSub")}
                   </p>
                   <p className="text-[10px] text-(--text-muted) mt-1">
-                    No card required
+                    {t("cart.codHint")}
                   </p>
                 </div>
               </label>
@@ -926,7 +928,7 @@ export default function CartPage() {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-(--text-primary)">
-                      Official Merchant: EN SOKUN
+                      {t("cart.merchantLabel")}
                     </h4>
                     <p className="text-[11px] text-(--text-muted)">
                       USD: 006 347 202 · KHR: 006 347 203
@@ -940,7 +942,7 @@ export default function CartPage() {
                   className="btn btn-outline btn-sm text-xs font-bold cursor-pointer"
                 >
                   <QrCode className="h-3.5 w-3.5 mr-1" />
-                  View QR Code
+                  {t("cart.viewQr")}
                 </button>
               </div>
             )}
@@ -957,10 +959,10 @@ export default function CartPage() {
           <div className="overflow-hidden rounded-3xl border border-(--border-subtle) bg-(--bg-surface) shadow-(--shadow-card)">
             <div className="border-b border-(--border-subtle) px-6 py-5">
               <h2 className="text-xl font-semibold text-(--text-primary)">
-                Order Summary
+                {t("cart.summaryTitle")}
               </h2>
               <p className="mt-1 text-[11px] text-(--text-muted)">
-                Review total, delivery destination &amp; payment.
+                {t("cart.summarySub")}
               </p>
             </div>
 
@@ -971,15 +973,11 @@ export default function CartPage() {
                   <Truck className="h-4 w-4 shrink-0 text-(--accent-highlight)" />
                   {remaining > 0 ? (
                     <span>
-                      Add{" "}
-                      <strong className="text-(--text-primary)">
-                        ${remaining.toFixed(2)}
-                      </strong>{" "}
-                      more for free delivery
+                      {t("cart.addMoreForFree", { amount: remaining.toFixed(2) })}
                     </span>
                   ) : (
                     <span className="text-(--success) font-bold">
-                      Free delivery unlocked!
+                      {t("cart.freeUnlocked")}
                     </span>
                   )}
                 </div>
@@ -994,19 +992,19 @@ export default function CartPage() {
               {/* Price Breakdown */}
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between text-(--text-muted)">
-                  <span>Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})</span>
+                  <span>{t("cart.subtotal", { count: itemCount })}</span>
                   <span className="font-bold text-(--text-primary)">
                     ${subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-(--text-muted)">
-                  <span>Estimated delivery</span>
+                  <span>{t("cart.estDelivery")}</span>
                   <span className={`font-bold ${remaining > 0 ? "text-(--text-primary)" : "text-(--success)"}`}>
-                    {remaining > 0 ? "Standard" : "Free"}
+                    {remaining > 0 ? t("cart.standard") : t("cart.free")}
                   </span>
                 </div>
                 <div className="flex justify-between text-(--text-muted)">
-                  <span>Tax</span>
+                  <span>{t("cart.tax")}</span>
                   <span className="font-bold text-(--text-primary)">
                     $0.00
                   </span>
@@ -1018,19 +1016,19 @@ export default function CartPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-(--accent-highlight)" />
-                    Location:
+                    {t("cart.locationLabel")}
                   </span>
                   <span className="font-bold text-(--text-primary) truncate max-w-[170px] text-right">
                     {deliveryForm.fullName.trim()
                       ? `${deliveryForm.fullName.trim()} (${deliveryForm.city})`
-                      : "Fill in details"}
+                      : t("cart.fillDetails")}
                   </span>
                 </div>
                 {deliveryForm.phone.trim() && (
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5 text-(--accent-highlight)" />
-                      Phone:
+                      {t("cart.phoneLabel")}
                     </span>
                     <span className="font-bold text-(--text-primary) text-right">
                       {deliveryForm.phone.trim()}
@@ -1040,14 +1038,14 @@ export default function CartPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-(--text-muted) flex items-center gap-1.5">
                     <CreditCard className="h-3.5 w-3.5 text-(--accent-highlight)" />
-                    Payment:
+                    {t("cart.paymentLabel")}
                   </span>
                   <span className="font-bold text-(--text-primary) text-right">
                     {paymentMethod === "khqr"
                       ? "ABA' QR (EN SOKUN)"
                       : paymentMethod === "card"
-                      ? "Credit / Debit Card"
-                      : "Cash on Delivery"}
+                      ? t("cart.cardTitle")
+                      : t("cart.codTitle")}
                   </span>
                 </div>
               </div>
@@ -1056,7 +1054,7 @@ export default function CartPage() {
               <div className="border-t border-(--border-subtle) pt-4">
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm font-bold text-(--text-primary)">
-                    Total Amount
+                    {t("cart.totalAmount")}
                   </span>
                   <div className="text-right">
                     <span className="font-heading text-2xl sm:text-3xl font-semibold text-(--text-primary)">
@@ -1083,27 +1081,27 @@ export default function CartPage() {
                 {placingOrder ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    Placing Order...
+                    {t("cart.placingOrder")}
                   </>
                 ) : !isAuthenticated ? (
                   <>
                     <Lock className="h-4 w-4" />
-                    Sign in to Place Order
+                    {t("cart.signInToPlace")}
                   </>
                 ) : paymentMethod === "khqr" ? (
                   <>
                     <QrCode className="h-4 w-4" />
-                    Pay ${subtotal.toFixed(2)} with ABA&apos; QR
+                    {t("cart.payWithAba", { amount: subtotal.toFixed(2) })}
                   </>
                 ) : paymentMethod === "card" ? (
                   <>
                     <CreditCard className="h-4 w-4" />
-                    Pay ${subtotal.toFixed(2)} with Card
+                    {t("cart.payWithCard", { amount: subtotal.toFixed(2) })}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    Place Order (${subtotal.toFixed(2)})
+                    {t("cart.placeOrderCod", { amount: subtotal.toFixed(2) })}
                   </>
                 )}
               </button>
@@ -1111,7 +1109,7 @@ export default function CartPage() {
               <div className="space-y-1 text-center pt-1">
                 <p className="flex items-center justify-center gap-1.5 text-[11px] text-(--text-muted)">
                   <ShieldCheck className="h-3.5 w-3.5 text-(--success)" />
-                  Safe &amp; encrypted checkout · 30-day easy returns
+                  {t("cart.safeCheckout")}
                 </p>
               </div>
             </div>

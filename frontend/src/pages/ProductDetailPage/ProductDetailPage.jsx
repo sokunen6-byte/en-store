@@ -18,6 +18,7 @@ import api from "../../services/api";
 import { useCartStore } from "../../store/cartStore";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductDetailSkeleton from "../../components/ProductDetailSkeleton/ProductDetailSkeleton";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import ProductImage from "../../components/ProductImage/ProductImage";
@@ -26,13 +27,13 @@ import ProductReviews from "../../components/ProductReviews/ProductReviews";
 import styles from "./ProductDetailPage.module.css";
 const _pageRoot = styles.pageRoot;
 
-const PERKS = [
-  { icon: Truck, title: "Fast delivery", text: "Ships in 1–3 days" },
-  { icon: ShieldCheck, title: "Authentic", text: "Quality guaranteed" },
-  { icon: RotateCcw, title: "Easy returns", text: "30-day window" },
-];
-
 export default function ProductDetailPage() {
+  const { t } = useTranslation();
+  const perks = [
+    { icon: Truck, title: t("productDetail.perk1Title"), text: t("productDetail.perk1Text") },
+    { icon: ShieldCheck, title: t("productDetail.perk2Title"), text: t("productDetail.perk2Text") },
+    { icon: RotateCcw, title: t("productDetail.perk3Title"), text: t("productDetail.perk3Text") },
+  ];
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCartStore();
@@ -118,16 +119,16 @@ export default function ProductDetailPage() {
     if (ok) {
       setAdded(true);
       toast.success(
-        "Added to basket",
-        `${quantity} × "${product.name}" is now in your cart.`,
+        t("common.addedToBasketTitle"),
+        t("common.addedToBasketDesc", { name: product.name }),
         {
-          label: "View cart",
+          label: t("common.viewCart"),
           onClick: () => navigate("/cart"),
         }
       );
       setTimeout(() => setAdded(false), 2000);
     } else {
-      toast.error("Could not add item", error || "Please try again in a moment.");
+      toast.error(t("common.couldNotAddTitle"), error || t("common.couldNotAddDesc"));
     }
   };
 
@@ -142,7 +143,7 @@ export default function ProductDetailPage() {
           <PackageSearch className="h-7 w-7" />
         </span>
         <h1 className="mt-5 text-3xl font-semibold text-(--text-primary)">
-          Something went wrong
+          {t("productDetail.somethingWrong")}
         </h1>
         <p className="mt-2 max-w-md text-sm text-(--text-muted)">
           {fetchError}
@@ -153,11 +154,11 @@ export default function ProductDetailPage() {
             onClick={() => setRetryCount((c) => c + 1)}
             className="btn btn-primary"
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
           <Link to="/products" className="btn btn-outline">
             <ArrowLeft className="h-4 w-4" />
-            Back to the collection
+            {t("productDetail.backToCollection")}
           </Link>
         </div>
       </div>
@@ -171,14 +172,14 @@ export default function ProductDetailPage() {
           <PackageSearch className="h-7 w-7" />
         </span>
         <h1 className="mt-5 text-3xl font-semibold text-(--text-primary)">
-          Product not found
+          {t("productDetail.notFoundTitle")}
         </h1>
         <p className="mt-2 text-sm text-(--text-muted)">
-          This piece may have moved or is no longer available.
+          {t("productDetail.notFoundDesc")}
         </p>
         <Link to="/products" className="btn btn-primary mt-6">
           <ArrowLeft className="h-4 w-4" />
-          Back to the collection
+          {t("productDetail.backToCollection")}
         </Link>
       </div>
     );
@@ -194,14 +195,14 @@ export default function ProductDetailPage() {
       {/* Breadcrumb */}
       <nav className="mb-4 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="shrink-0 transition-colors hover:text-(--accent-highlight)">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3 w-3 shrink-0" />
         <Link
           to="/products"
           className="shrink-0 transition-colors hover:text-(--accent-highlight)"
         >
-          Shop
+          {t("common.shop")}
         </Link>
         <ChevronRight className="h-3 w-3 shrink-0" />
         <span className="truncate text-(--text-secondary)">{product.name}</span>
@@ -253,7 +254,7 @@ export default function ProductDetailPage() {
                         : "var(--danger)",
                     }}
                   />
-                  {product.in_stock ? "In stock" : "Sold out"}
+                  {product.in_stock ? t("common.inStock") : t("common.soldOut")}
                 </span>
 
                 {primaryTag && (
@@ -339,12 +340,11 @@ export default function ProductDetailPage() {
                   {Number(ratingSummary.average_rating).toFixed(1)}
                 </span>
                 <span>
-                  ({ratingSummary.review_count}{" "}
-                  {ratingSummary.review_count === 1 ? "review" : "reviews"})
+                  {t("productDetail.reviewsCount", { count: ratingSummary.review_count })}
                 </span>
               </>
             ) : (
-              <span>No reviews yet · Write a review</span>
+              <span>{t("productDetail.noReviewsYet")}</span>
             )}
           </a>
 
@@ -367,7 +367,7 @@ export default function ProductDetailPage() {
                     : "var(--danger)",
                 }}
               />
-              {product.in_stock ? "Ready to ship" : "Out of stock"}
+              {product.in_stock ? t("productDetail.readyToShip") : t("productDetail.outOfStock")}
             </span>
           </div>
 
@@ -375,7 +375,7 @@ export default function ProductDetailPage() {
           {product.description && (
             <div className="mt-5 rounded-2xl border border-(--border-subtle) bg-(--bg-surface-muted) p-5">
               <h2 className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-(--text-muted)">
-                The details
+                {t("productDetail.detailsTitle")}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-(--text-secondary)">
                 {product.description}
@@ -386,7 +386,7 @@ export default function ProductDetailPage() {
           {/* Quantity & Add */}
           <div className="mt-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="field-label !mb-0">Quantity</span>
+              <span className="field-label !mb-0">{t("productDetail.quantity")}</span>
               <div className="flex items-center rounded-full border border-(--border-subtle) bg-(--bg-surface) p-1">
                 <button
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -423,55 +423,57 @@ export default function ProductDetailPage() {
               {added ? (
                 <>
                   <Check className="h-5 w-5 stroke-[2.5]" />
-                  Added to cart
+                  {t("productDetail.addedToCart")}
                 </>
               ) : !isAuthenticated && product.in_stock ? (
                 <>
                   <Lock className="h-4 w-4 stroke-[2.5]" />
-                  Sign in to order — $
-                  {(parseFloat(product.price) * quantity).toFixed(2)}
+                  {t("productDetail.signInToOrder", {
+                    total: (parseFloat(product.price) * quantity).toFixed(2),
+                  })}
                 </>
               ) : product.in_stock ? (
                 <>
                   <Plus className="h-4 w-4 stroke-[2.5]" />
-                  Add to cart — $
-                  {(parseFloat(product.price) * quantity).toFixed(2)}
+                  {t("productDetail.addToCart", {
+                    total: (parseFloat(product.price) * quantity).toFixed(2),
+                  })}
                 </>
               ) : (
-                "Currently unavailable"
+                t("productDetail.unavailable")
               )}
             </button>
 
             {!isAuthenticated && (
               <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-(--text-muted)">
                 <Eye className="h-3 w-3 text-(--accent-highlight)" />
-                Guest view mode ·{" "}
+                {t("productDetail.guestPrefix")}{" "}
                 <Link
                   to={`/login?redirect=${encodeURIComponent(`/products/${id}`)}`}
                   className="font-bold text-(--accent-highlight) hover:underline"
                 >
-                  Log in
+                  {t("nav.login")}
                 </Link>{" "}
-                or{" "}
+                {t("productDetail.or")}{" "}
                 <Link
                   to={`/register?redirect=${encodeURIComponent(`/products/${id}`)}`}
                   className="font-bold text-(--accent-highlight) hover:underline"
                 >
-                  Create account
+                  {t("nav.register")}
                 </Link>{" "}
-                to order
+                {t("productDetail.toOrder")}
               </p>
             )}
 
             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-(--text-muted)">
               <ShieldCheck className="h-3.5 w-3.5 text-(--success)" />
-              Secure checkout · Free delivery over $50
+              {t("productDetail.secureLine")}
             </p>
           </div>
 
           {/* Perks */}
           <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-(--border-subtle) pt-4 sm:grid-cols-3">
-            {PERKS.map((perk) => {
+            {perks.map((perk) => {
               const Icon = perk.icon;
               return (
                 <div
@@ -505,16 +507,16 @@ export default function ProductDetailPage() {
         <section className="mt-10 border-t border-(--border-subtle) pt-8 sm:mt-12 sm:pt-10">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="eyebrow">Curated pairings</span>
+              <span className="eyebrow">{t("productDetail.pairingsEyebrow")}</span>
               <h2 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-(--text-primary) sm:text-3xl">
-                More from the collection
+                {t("productDetail.moreFromCollection")}
               </h2>
             </div>
             <Link
               to="/products"
               className="text-xs font-extrabold uppercase tracking-[0.14em] text-(--accent-highlight) transition-colors hover:underline"
             >
-              Browse all →
+              {t("productDetail.browseAll")}
             </Link>
           </div>
 

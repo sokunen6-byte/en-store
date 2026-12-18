@@ -1,3 +1,12 @@
+"""
+EnStore Storefront REST API Views (/api/)
+
+Handles all JSON requests from the React frontend:
+- Auth: Register, JWT Login ("Remember Me"), Refresh, Current User (/api/auth/...)
+- Catalog: Products, Categories/Tags, Reviews, Gallery (10), Landing (12)
+- Cart & Checkout: BasketView, BasketItemDetailView, CheckoutView, Orders, Addresses
+"""
+
 from rest_framework import generics, viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response

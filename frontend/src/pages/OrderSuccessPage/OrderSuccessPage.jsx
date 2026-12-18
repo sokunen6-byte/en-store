@@ -8,29 +8,19 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
 import styles from "./OrderSuccessPage.module.css";
 const _pageRoot = styles.pageRoot;
 
-const NEXT_STEPS = [
-  {
-    icon: CheckCircle2,
-    title: "Order confirmed",
-    text: "We've received your order and payment.",
-  },
-  {
-    icon: Package,
-    title: "Carefully packed",
-    text: "Our team checks and wraps your pieces.",
-  },
-  {
-    icon: Truck,
-    title: "On its way",
-    text: "Delivered to your door in 1–3 days.",
-  },
-];
-
 export default function OrderSuccessPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
+
+  const nextSteps = [
+    { icon: CheckCircle2, title: t("orderSuccess.step1Title"), text: t("orderSuccess.step1Text") },
+    { icon: Package, title: t("orderSuccess.step2Title"), text: t("orderSuccess.step2Text") },
+    { icon: Truck, title: t("orderSuccess.step3Title"), text: t("orderSuccess.step3Text") },
+  ];
 
   return (
     <div className="container-page py-12 sm:py-16">
@@ -43,15 +33,13 @@ export default function OrderSuccessPage() {
 
           <span className="eyebrow mt-6 text-(--success)">
             <Check className="h-3.5 w-3.5" />
-            Order confirmed
+            {t("orderSuccess.badge")}
           </span>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-5xl">
-            Thank you for your order.
+            {t("orderSuccess.title")}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-(--text-muted)">
-            Order <span className="font-bold text-(--text-primary)">#{id}</span>{" "}
-            is confirmed and now being prepared with care. A confirmation has
-            been sent to your account.
+            {t("orderSuccess.subtitle", { id })}
           </p>
         </div>
 
@@ -59,9 +47,9 @@ export default function OrderSuccessPage() {
         <div className="mt-9 overflow-hidden rounded-[1.5rem] border border-(--border-subtle) bg-(--bg-surface) shadow-(--shadow-card)">
           <div className="grid grid-cols-1 divide-y divide-(--border-subtle) sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {[
-              { label: "Order number", value: `#${id}`, accent: false },
-              { label: "Status", value: "Processing", accent: true },
-              { label: "Payment", value: "Confirmed", accent: false },
+              { label: t("orderSuccess.orderNumber"), value: `#${id}`, accent: false },
+              { label: t("orderSuccess.status"), value: t("orderSuccess.processing"), accent: true },
+              { label: t("orderSuccess.payment"), value: t("orderSuccess.confirmed"), accent: false },
             ].map((row) => (
               <div key={row.label} className="px-5 py-4 text-center">
                 <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-(--text-muted)">
@@ -82,10 +70,10 @@ export default function OrderSuccessPage() {
 
           <div className="border-t border-(--border-subtle) bg-(--bg-surface-muted) px-5 py-6 sm:px-7">
             <h2 className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-(--text-muted)">
-              What happens next
+              {t("orderSuccess.nextTitle")}
             </h2>
             <div className="mt-4 space-y-4">
-              {NEXT_STEPS.map((step, index) => {
+              {nextSteps.map((step, index) => {
                 const Icon = step.icon;
                 return (
                   <div key={step.title} className="flex items-start gap-3.5">
@@ -113,17 +101,17 @@ export default function OrderSuccessPage() {
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <Link to="/orders" className="btn btn-outline">
             <Package className="h-4 w-4" />
-            View all orders
+            {t("orderSuccess.viewAll")}
           </Link>
           <Link to="/products" className="btn btn-primary group">
-            Continue shopping
+            {t("orderSuccess.continue")}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-[10.5px] text-(--text-muted)">
           <ShieldCheck className="h-3.5 w-3.5 text-(--success)" />
-          Protected checkout · 30-day easy returns
+          {t("cart.safeCheckout")}
         </p>
       </div>
     </div>

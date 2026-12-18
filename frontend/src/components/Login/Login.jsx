@@ -3,10 +3,12 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Check, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import AuthShell from "../AuthShell/AuthShell";
 import styles from "./Login.module.css";
 
 export default function Login() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,17 +47,17 @@ export default function Login() {
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
-      title="Sign in to your account"
-      subtitle="Pick up where you left off — your cart, orders and saved details are waiting."
+      eyebrow={t("auth.loginEyebrow")}
+      title={t("auth.loginTitle")}
+      subtitle={t("auth.loginSub")}
       footer={
         <p className={styles["login-footer-text"]}>
-          New to EnStore?{" "}
+          {t("auth.newToEnStore")}{" "}
           <Link
             to={`/register${location.search}`}
             className={styles["login-footer-link"]}
           >
-            Create an account
+            {t("auth.createAccount")}
           </Link>
         </p>
       }
@@ -64,12 +66,12 @@ export default function Login() {
         <div className={styles["login-redirect-banner"]}>
           <ShieldCheck className={styles["login-redirect-icon"]} />
           <span>
-            Sign in to continue with your order. Don&apos;t have an account yet?{" "}
+            {t("auth.redirectLogin")}{" "}
             <Link
               to={`/register${location.search}`}
               className={styles["login-redirect-link"]}
             >
-              Create account
+              {t("auth.createAccount")}
             </Link>
           </span>
         </div>
@@ -85,7 +87,7 @@ export default function Login() {
       <form onSubmit={handleSubmit} className={styles["login-form"]}>
         <div className={styles["login-field"]}>
           <label htmlFor="login-email" className="field-label">
-            Email address
+            {t("auth.email")}
           </label>
           <div className={styles["login-input-group"]}>
             <Mail className={styles["login-input-icon"]} />
@@ -105,10 +107,10 @@ export default function Login() {
         <div className={styles["login-field"]}>
           <div className={styles["login-field-header"]}>
             <label htmlFor="login-password" className="field-label">
-              Password
+              {t("auth.password")}
             </label>
             <span className={styles["login-field-hint"]}>
-              Secure sign-in
+              {t("auth.secureSignIn")}
             </span>
           </div>
           <div className={styles["login-input-group"]}>
@@ -119,7 +121,7 @@ export default function Login() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t("auth.passwordPh")}
               autoComplete="current-password"
               className="input-field h-12 pl-10 pr-11"
             />
@@ -155,7 +157,7 @@ export default function Login() {
             {rememberMe && <Check className="h-3 w-3 stroke-[3]" />}
           </span>
           <span className={styles["login-remember-label"]}>
-            Remember me for 30 days
+            {t("auth.rememberMe")}
           </span>
         </label>
 
@@ -164,7 +166,7 @@ export default function Login() {
           disabled={loading}
           className="btn btn-primary btn-block h-12"
         >
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? t("auth.signingIn") : t("auth.signIn")}
         </button>
       </form>
     </AuthShell>

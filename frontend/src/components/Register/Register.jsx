@@ -3,10 +3,12 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { AlertCircle, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { toast } from "../../store/toastStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import AuthShell from "../AuthShell/AuthShell";
 import styles from "./Register.module.css";
 
 export default function Register() {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -51,17 +53,17 @@ export default function Register() {
 
   return (
     <AuthShell
-      eyebrow="Join EnStore"
-      title="Create your account"
-      subtitle="Save your basket, follow every order and check out faster next time."
+      eyebrow={t("auth.joinEyebrow")}
+      title={t("auth.registerTitle")}
+      subtitle={t("auth.registerSub")}
       footer={
         <p className={styles["register-footer-text"]}>
-          Already have an account?{" "}
+          {t("auth.alreadyHave")}{" "}
           <Link
             to={`/login${location.search}`}
             className={styles["register-footer-link"]}
           >
-            Sign in
+            {t("auth.signIn")}
           </Link>
         </p>
       }
@@ -70,12 +72,12 @@ export default function Register() {
         <div className={styles["register-redirect-banner"]}>
           <ShieldCheck className={styles["register-redirect-icon"]} />
           <span>
-            Create an account to complete your order. Already have an account?{" "}
+            {t("auth.redirectRegister")}{" "}
             <Link
               to={`/login${location.search}`}
               className={styles["register-redirect-link"]}
             >
-              Sign in
+              {t("auth.signIn")}
             </Link>
           </span>
         </div>
@@ -92,7 +94,7 @@ export default function Register() {
         <div className={styles["register-row"]}>
           <div className={styles["register-field"]}>
             <label htmlFor="register-first-name" className="field-label">
-              First name
+              {t("auth.firstName")}
             </label>
             <div className={styles["register-input-group"]}>
               <User className={styles["register-input-icon"]} />
@@ -111,7 +113,7 @@ export default function Register() {
 
           <div className={styles["register-field"]}>
             <label htmlFor="register-last-name" className="field-label">
-              Last name
+              {t("auth.lastName")}
             </label>
             <input
               id="register-last-name"
@@ -127,7 +129,7 @@ export default function Register() {
 
         <div className={styles["register-field"]}>
           <label htmlFor="register-email" className="field-label">
-            Email address
+            {t("auth.email")}
           </label>
           <div className={styles["register-input-group"]}>
             <Mail className={styles["register-input-icon"]} />
@@ -146,7 +148,7 @@ export default function Register() {
 
         <div className={styles["register-field"]}>
           <label htmlFor="register-password" className="field-label">
-            Password
+            {t("auth.password")}
           </label>
           <div className={styles["register-input-group"]}>
             <Lock className={styles["register-input-icon"]} />
@@ -157,7 +159,7 @@ export default function Register() {
               type={showPassword ? "text" : "password"}
               value={formData.password}
               onChange={(e) => updateField("password", e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder={t("auth.passwordMin")}
               autoComplete="new-password"
               className="input-field h-12 pl-10 pr-11"
             />
@@ -181,7 +183,7 @@ export default function Register() {
           disabled={loading}
           className="btn btn-primary btn-block h-12"
         >
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
         </button>
       </form>
     </AuthShell>

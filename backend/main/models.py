@@ -1,3 +1,15 @@
+"""
+EnStore Database Models (PostgreSQL)
+
+Core tables for the store:
+- Catalog: Product, ProductImage (with auto thumbnails), ProductTag (categories)
+- Storefront curation: FeaturedGalleryProduct (max 10), LandingFeaturedProduct (max 12)
+- Users & Addresses: User (email login), Address (billing/shipping)
+- Shopping Cart: Basket (Open=10, Submitted=20) & BasketLine
+- Orders & Fulfillment: Order (New=10, Paid=20, Done=30) & OrderLine (PROTECTed on Product)
+- Social Proof: ProductReview (1-5 stars, verified_purchase flag)
+"""
+
 from django.db import models, transaction
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
@@ -375,6 +387,10 @@ class OrderLine(models.Model):
         max_digits=10, decimal_places=2, null=True, blank=True
     )
     status = models.IntegerField(choices=STATUSES, default=NEW)
+
+    def __str__(self):
+        customer = self.order.shipping_name or self.order.user.email
+        return f"#ORD-{self.order_id:04d} · {self.product.name} ({customer})"
 
 
 class ProductReview(models.Model):
