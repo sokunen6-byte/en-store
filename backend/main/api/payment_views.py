@@ -46,7 +46,8 @@ def _serialize_intent(intent):
         "merchant_name": str(
             getattr(settings, "BAKONG_MERCHANT_NAME", "EnStore") or "EnStore"
         ).strip(),
-        "account_id": str(getattr(settings, "BAKONG_ACCOUNT_ID", "") or "").strip(),
+        "account_id": payments.effective_khqr_account_id(),
+        "demo_mode": payments.khqr_demo_mode(),
         "expires_at": intent.expires_at.isoformat(),
         "expires_in": remaining,
         "order_id": intent.order_id,
@@ -86,7 +87,7 @@ class KhqrPaymentCreateView(APIView):
     throttle_scope = "khqr"
 
     def post(self, request):
-        if not payments.khqr_is_configured():
+        if not payments.khqr_is_available():
             return Response(
                 {"error": "KHQR payments are not configured on this server."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -212,18 +213,39 @@ class KhqrPaymentVerifyView(APIView):
         if intent.status != models.PaymentIntent.PENDING:
             return Response(_serialize_intent(intent))
 
-        try:
-            data = payments.verify_khqr_payment(intent.md5)
-        except payments.KhqrConfigurationError as exc:
-            return Response(
-                {"error": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        if payments.khqr_demo_mode():
+            demo_confirm = request.data.get("demo_confirm")
+            confirmed = str(demo_confirm).strip().lower() in (
+                "true",
+                "1",
+                "yes",
+                "on",
             )
-        except payments.KhqrGatewayError as exc:
-            return Response(
-                {"error": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+            if not confirmed:
+                # Auto-polling stays pending in demo mode until the user
+                # explicitly clicks "I Have Completed Payment".
+                return Response(_serialize_intent(intent))
+            data = {
+                "hash": f"demo-{intent.reference}",
+                "fromAccountId": "demo-customer@bakong",
+                "toAccountId": payments.effective_khqr_account_id(),
+                "currency": intent.currency,
+                "amount": float(intent.amount),
+                "demo": True,
+            }
+        else:
+            try:
+                data = payments.verify_khqr_payment(intent.md5)
+            except payments.KhqrConfigurationError as exc:
+                return Response(
+                    {"error": str(exc)},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            except payments.KhqrGatewayError as exc:
+                return Response(
+                    {"error": str(exc)},
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
 
         if not data:
             return Response(_serialize_intent(intent))

@@ -158,7 +158,9 @@ class KhqrPaymentAPITests(TestCase):
         )
         self.assertEqual(res_anon.status_code, 401)
 
-        with override_settings(BAKONG_DEV_TOKEN="", BAKONG_ACCOUNT_ID=""):
+        with override_settings(
+            BAKONG_DEV_TOKEN="", BAKONG_ACCOUNT_ID="", KHQR_DEMO_MODE=False
+        ):
             res_unconfigured = self.client.post(
                 "/api/payments/khqr/",
                 {
@@ -169,6 +171,38 @@ class KhqrPaymentAPITests(TestCase):
             )
         self.assertEqual(res_unconfigured.status_code, 503)
         self.assertEqual(models.PaymentIntent.objects.count(), 0)
+
+    def test_khqr_demo_mode_generates_qr_and_confirms_manually(self):
+        with override_settings(
+            BAKONG_DEV_TOKEN="",
+            BAKONG_ACCOUNT_ID="",
+            KHQR_DEMO_MODE=True,
+            KHQR_DEMO_ACCOUNT_ID="enstore@demo",
+            KHQR_DEMO_QR_PAYLOAD="",
+        ):
+            create_res = self._create_payment()
+            self.assertTrue(create_res.data["demo_mode"])
+            self.assertEqual(create_res.data["account_id"], "enstore@demo")
+            self.assertTrue(create_res.data["qr"].startswith("000201"))
+            ref = create_res.data["reference"]
+
+            # Auto-poll without explicit confirmation stays pending.
+            poll_res = self.client.post(f"/api/payments/khqr/{ref}/verify/")
+            self.assertEqual(poll_res.status_code, 200)
+            self.assertEqual(poll_res.data["status"], "pending")
+            self.assertEqual(models.Order.objects.count(), 0)
+
+            # Explicit confirmation simulates a successful payment.
+            verify_res = self.client.post(
+                f"/api/payments/khqr/{ref}/verify/",
+                {"demo_confirm": True},
+                format="json",
+            )
+            self.assertEqual(verify_res.status_code, 200, verify_res.data)
+            self.assertEqual(verify_res.data["status"], "paid")
+            order = models.Order.objects.get(pk=verify_res.data["order_id"])
+            self.assertEqual(order.status, models.Order.PAID)
+            self.khqr_client.get_payment.assert_not_called()
 
     def test_khqr_create_uses_server_basket_total_and_returns_qr(self):
         res = self._create_payment()
@@ -384,7 +418,9 @@ class KhqrServiceTests(TestCase):
         self.assertNotEqual(qr, md5)
         self.assertTrue(payments.khqr_is_configured())
 
-    @override_settings(BAKONG_DEV_TOKEN="", BAKONG_ACCOUNT_ID="")
+    @override_settings(
+        BAKONG_DEV_TOKEN="", BAKONG_ACCOUNT_ID="", KHQR_DEMO_MODE=False
+    )
     def test_unconfigured_service_refuses_to_generate(self):
         from main import payments
 
@@ -392,3 +428,40 @@ class KhqrServiceTests(TestCase):
             payments.create_khqr_payment(
                 amount=Decimal("1.00"), currency="USD", reference="ENS-TEST-002"
             )
+
+    @override_settings(
+        BAKONG_DEV_TOKEN="",
+        BAKONG_ACCOUNT_ID="",
+        KHQR_DEMO_MODE=True,
+        KHQR_DEMO_ACCOUNT_ID="enstore@demo",
+        KHQR_DEMO_QR_PAYLOAD="",
+    )
+    def test_demo_mode_generates_local_qr_without_credentials(self):
+        from main import payments
+
+        self.assertFalse(payments.khqr_is_configured())
+        self.assertTrue(payments.khqr_demo_mode())
+        self.assertTrue(payments.khqr_is_available())
+        qr, md5 = payments.create_khqr_payment(
+            amount=Decimal("12.50"), currency="USD", reference="ENS-DEMO-001"
+        )
+        self.assertTrue(qr.startswith("000201"))
+        self.assertEqual(len(md5), 32)
+        self.assertRegex(md5, r"^[0-9a-f]{32}$")
+
+    @override_settings(
+        BAKONG_DEV_TOKEN="",
+        BAKONG_ACCOUNT_ID="",
+        KHQR_DEMO_MODE=True,
+        KHQR_DEMO_ACCOUNT_ID="EN SOKUN",
+        KHQR_DEMO_QR_PAYLOAD="000201010211REAL-QR-PAYLOAD",
+    )
+    def test_demo_mode_uses_configured_real_qr_payload(self):
+        from main import payments
+
+        qr, md5 = payments.create_khqr_payment(
+            amount=Decimal("12.50"), currency="USD", reference="ENS-DEMO-002"
+        )
+        self.assertEqual(qr, "000201010211REAL-QR-PAYLOAD")
+        self.assertEqual(len(md5), 32)
+        self.assertRegex(md5, r"^[0-9a-f]{32}$")

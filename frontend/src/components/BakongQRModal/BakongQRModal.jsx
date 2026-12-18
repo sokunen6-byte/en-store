@@ -183,7 +183,10 @@ export default function BakongQRModal({
     }
 
     try {
-      const res = await api.post(`/payments/khqr/${current.reference}/verify/`);
+      const res = await api.post(
+        `/payments/khqr/${current.reference}/verify/`,
+        current?.demo_mode ? { demo_confirm: true } : {}
+      );
       const data = res.data;
       if (completedRef.current || !isOpenRef.current) return;
 
@@ -218,13 +221,14 @@ export default function BakongQRModal({
   }, [finishPaid]);
 
   // Light background polling so the order completes without a manual click.
+  // Demo mode waits for the user to click "I Have Completed Payment".
   useEffect(() => {
-    if (!isOpen || phase !== "pending" || !intent?.reference) return;
+    if (!isOpen || phase !== "pending" || !intent?.reference || intent?.demo_mode) return;
     const timer = setInterval(() => {
       verifyPayment(false);
     }, VERIFY_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [isOpen, phase, intent?.reference, verifyPayment]);
+  }, [isOpen, phase, intent?.reference, intent?.demo_mode, verifyPayment]);
 
   const handleClose = useCallback(() => {
     if (
@@ -415,19 +419,27 @@ export default function BakongQRModal({
 
               {isPending && (
                 <div className="space-y-1 text-center">
-                  <p className="text-xs font-medium leading-relaxed text-(--text-muted)">
-                    {t("bakong.scanHint")}
-                  </p>
+                  {intent?.demo_mode ? (
+                    <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-medium leading-relaxed text-amber-700 dark:text-amber-400">
+                      {t("bakong.demoHint")}
+                    </p>
+                  ) : (
+                    <p className="text-xs font-medium leading-relaxed text-(--text-muted)">
+                      {t("bakong.scanHint")}
+                    </p>
+                  )}
                   {intent?.account_id && (
                     <p className="flex items-center justify-center gap-1 text-[11px] text-(--text-muted)">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                       {t("bakong.accountLabel", { account: intent.account_id })}
                     </p>
                   )}
-                  <p className="flex items-center justify-center gap-1 text-[11px] font-medium text-(--text-muted)">
-                    <RefreshCw className="h-3 w-3 animate-spin" />
-                    {t("bakong.autoChecking")}
-                  </p>
+                  {!intent?.demo_mode && (
+                    <p className="flex items-center justify-center gap-1 text-[11px] font-medium text-(--text-muted)">
+                      <RefreshCw className="h-3 w-3 animate-spin" />
+                      {t("bakong.autoChecking")}
+                    </p>
+                  )}
                 </div>
               )}
 

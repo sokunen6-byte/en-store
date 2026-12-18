@@ -9,9 +9,14 @@ The checkout flow uses this module for two operations:
 
 Merchant credentials are configured through environment variables so they are
 never embedded in the frontend bundle or committed to the repository.
+
+When real credentials are absent and ``KHQR_DEMO_MODE`` is enabled, the module
+generates a valid KHQR-format payload locally with a demo merchant account so
+the checkout flow can be demonstrated without a Bakong account.
 """
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import hashlib
 import logging
 import re
 
@@ -36,32 +41,69 @@ class KhqrGatewayError(KhqrError):
 
 
 def khqr_is_configured():
-    """Return True when the minimum merchant credentials are present."""
+    """Return True when the minimum real Bakong merchant credentials are present."""
     return bool(
         str(getattr(settings, "BAKONG_DEV_TOKEN", "") or "").strip()
         and str(getattr(settings, "BAKONG_ACCOUNT_ID", "") or "").strip()
     )
 
 
-def _get_khqr_client():
-    if not khqr_is_configured():
-        raise KhqrConfigurationError(
-            "KHQR payments are not configured on this server."
-        )
-
-    config = KHQRConfig(
-        token=str(settings.BAKONG_DEV_TOKEN).strip(),
-        base_url=(str(getattr(settings, "BAKONG_API_BASE_URL", "") or "").strip() or None),
+def khqr_demo_mode():
+    """Return True when local demo QR generation is enabled and real credentials are absent."""
+    return (
+        not khqr_is_configured()
+        and bool(getattr(settings, "KHQR_DEMO_MODE", False))
     )
-    return KHQR(config=config)
+
+
+def khqr_is_available():
+    """Return True when KHQR checkout can work (real or demo)."""
+    return khqr_is_configured() or khqr_demo_mode()
+
+
+def effective_khqr_account_id():
+    """Return the receiving account shown in the QR / UI."""
+    if khqr_is_configured():
+        return str(settings.BAKONG_ACCOUNT_ID).strip()
+    demo_account = str(
+        getattr(settings, "KHQR_DEMO_ACCOUNT_ID", "enstore@demo") or "enstore@demo"
+    ).strip()
+    return demo_account or "enstore@demo"
+
+
+def _get_khqr_client():
+    if khqr_is_configured():
+        config = KHQRConfig(
+            token=str(settings.BAKONG_DEV_TOKEN).strip(),
+            base_url=(
+                str(getattr(settings, "BAKONG_API_BASE_URL", "") or "").strip()
+                or None
+            ),
+        )
+        return KHQR(config=config)
+    if khqr_demo_mode():
+        # Local (offline) KHQR generation path: no token and no relay base URL.
+        return KHQR(config=KHQRConfig(token=None, base_url=None))
+    raise KhqrConfigurationError(
+        "KHQR payments are not configured on this server."
+    )
 
 
 def create_khqr_payment(*, amount, currency, reference, store_label="EnStore"):
     """Generate a dynamic KHQR payload and return ``(qr_payload, md5)``."""
+    if khqr_demo_mode():
+        static_payload = str(
+            getattr(settings, "KHQR_DEMO_QR_PAYLOAD", "") or ""
+        ).strip()
+        if static_payload:
+            # Show the merchant's real (static) KHQR payload in demo mode.
+            md5 = hashlib.md5(static_payload.encode("utf-8")).hexdigest()
+            return static_payload, md5
+
     client = _get_khqr_client()
     try:
         result = client.create_qr(
-            account_id=str(settings.BAKONG_ACCOUNT_ID).strip(),
+            account_id=effective_khqr_account_id(),
             merchant_name=str(
                 getattr(settings, "BAKONG_MERCHANT_NAME", "EnStore") or "EnStore"
             ).strip(),
@@ -138,7 +180,7 @@ def validate_paid_transaction(data, *, expected_amount, expected_currency):
         )
         return False
 
-    expected_account = str(getattr(settings, "BAKONG_ACCOUNT_ID", "") or "").strip().lower()
+    expected_account = effective_khqr_account_id().lower()
     paid_account = str(data.get("toAccountId") or "").strip().lower()
     if not expected_account or paid_account != expected_account:
         logger.warning(

@@ -309,6 +309,7 @@
     "expired": "QR code expired",
     "validFor": "Valid for: {{time}}",
     "scanHint": "Scan with ABA Mobile or any Bakong banking app.",
+    "demoHint": "This is the merchant's real ABA KHQR. Scan with ABA Mobile and enter the amount above, then click \"I Have Completed Payment\" to confirm your order.",
     "accountLabel": "Receiving account: {{account}}",
     "regenerate": "Regenerate QR Code",
     "verifying": "Verifying Payment...",

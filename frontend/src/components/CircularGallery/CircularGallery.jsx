@@ -1,4 +1,4 @@
-/* oxlint-disable react/refs */
+/* oxlint-disable react/refs, react/set-state-in-effect */
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './CircularGallery.module.css';
 
@@ -319,13 +319,18 @@ const CircularGallery = ({
     const canvas = canvasRef.current;
     const labelLayer = labelsRef.current;
     const caption = captionRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false
-    });
+    let gl = null;
+    try {
+      gl = canvas?.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false
+      });
+    } catch (err) {
+      console.warn("CircularGallery WebGL2 context creation failed:", err);
+    }
     if (!container || !canvas || !labelLayer || !caption || !gl) {
       console.warn("CircularGallery DOM or WebGL2 context missing, enabling fallback view:", {
         container: !!container,
@@ -338,7 +343,12 @@ const CircularGallery = ({
       return undefined;
     }
 
-    const program = link(gl);
+    let program = null;
+    try {
+      program = link(gl);
+    } catch (err) {
+      console.warn("CircularGallery WebGL program setup threw:", err);
+    }
     if (!program) {
       console.warn("CircularGallery program linking failed, enabling fallback view");
       setWebGLError(true);
@@ -1104,22 +1114,30 @@ const CircularGallery = ({
       wake();
     };
 
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', resize);
+    }
 
-    const intersection = new IntersectionObserver(
-      entries => {
-        const isVis = entries.some(entry => entry.isIntersecting);
-        visible = isVis;
-        if (isVis) {
-          last = 0;
-          applyResize();
-          wake();
-        }
-      },
-      { rootMargin: '300px 0px' }
-    );
-    intersection.observe(container);
+    let intersection = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersection = new IntersectionObserver(
+        entries => {
+          const isVis = entries.some(entry => entry.isIntersecting);
+          visible = isVis;
+          if (isVis) {
+            last = 0;
+            applyResize();
+            wake();
+          }
+        },
+        { rootMargin: '300px 0px' }
+      );
+      intersection.observe(container);
+    }
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
@@ -1167,8 +1185,9 @@ const CircularGallery = ({
       clearTimeout(hoverTimer);
       clearTimeout(closeTimer);
       engineRef.current = null;
-      resizeObserver.disconnect();
-      intersection.disconnect();
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener('resize', resize);
+      intersection?.disconnect();
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);
