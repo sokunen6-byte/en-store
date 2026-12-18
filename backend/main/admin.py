@@ -1,3 +1,12 @@
+"""
+EnStore Django Admin Configuration (/admin/)
+
+Customizes the back-office store control center:
+- Numbered changelist rows, transparent thumbnails, and "In Appearing" home badges
+- Custom search tree autocomplete ("Type to suggest") across admin models
+- Order/Basket inline views, ProductTag counts, and protected-delete order lookup
+"""
+
 import os
 import re
 from django.contrib import admin

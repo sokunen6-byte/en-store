@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import { useAuthStore } from "../../store/authStore";
+import { useTranslation } from "../../hooks/useTranslation";
 import ProductImage from "../../components/ProductImage/ProductImage";
 import styles from "./OrdersPage.module.css";
 const _pageRoot = styles.pageRoot;
@@ -26,6 +27,7 @@ const statusBadge = (status = "") => {
 };
 
 export default function OrdersPage() {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
@@ -83,26 +85,26 @@ export default function OrdersPage() {
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-muted)">
         <Link to="/" className="transition-colors hover:text-(--accent-highlight)">
-          Home
+          {t("common.home")}
         </Link>
         <ChevronRight className="h-3 w-3" />
-        <span className="text-(--text-secondary)">My orders</span>
+        <span className="text-(--text-secondary)">{t("nav.myOrders")}</span>
       </nav>
 
       <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <span className="eyebrow">Your history</span>
+          <span className="eyebrow">{t("orders.eyebrow")}</span>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] text-(--text-primary) sm:text-5xl">
-            My orders
+            {t("orders.title")}
           </h1>
           <p className="mt-3 text-sm text-(--text-muted)">
-            Track and revisit the pieces you&apos;ve brought home.
+            {t("orders.subtitle")}
           </p>
         </div>
         {orders.length > 0 && (
           <span className="chip cursor-default hover:transform-none">
             <Package className="h-3.5 w-3.5" />
-            {orders.length} {orders.length === 1 ? "order" : "orders"}
+            {t("orders.orderCount", { count: orders.length })}
           </span>
         )}
       </div>
@@ -116,7 +118,7 @@ export default function OrdersPage() {
             <AlertCircle className="h-7 w-7" />
           </span>
           <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-            Unable to load orders
+            {t("orders.unableTitle")}
           </h2>
           <p className="mt-2 max-w-sm text-sm text-(--text-muted)">{error}</p>
           <button
@@ -125,7 +127,7 @@ export default function OrdersPage() {
             className="btn btn-primary mt-6"
           >
             <RefreshCw className="h-4 w-4" />
-            Try again
+            {t("common.tryAgain")}
           </button>
         </div>
       ) : orders.length === 0 ? (
@@ -134,14 +136,13 @@ export default function OrdersPage() {
             <PackageSearch className="h-7 w-7" />
           </span>
           <h2 className="mt-5 text-2xl font-semibold text-(--text-primary)">
-            No orders just yet
+            {t("orders.emptyTitle")}
           </h2>
           <p className="mt-2 max-w-sm text-sm text-(--text-muted)">
-            When you place your first order, it will appear here with live
-            status and details.
+            {t("orders.emptyDesc")}
           </p>
           <Link to="/products" className="btn btn-primary mt-6">
-            Start shopping
+            {t("orders.startShopping")}
           </Link>
         </div>
       ) : (
@@ -167,18 +168,25 @@ export default function OrdersPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <h2 className="text-lg font-semibold text-(--text-primary)">
-                        Order #{order.id}
+                        {t("orders.orderNumber", { id: order.id })}
                       </h2>
                       <span className={statusBadge(order.status_display)}>
-                        {order.status_display || "Processing"}
+                        {order.status_display === "New"
+                          ? t("orders.statusNew")
+                          : order.status_display === "Paid"
+                          ? t("orders.statusPaid")
+                          : order.status_display === "Done"
+                          ? t("orders.statusDone")
+                          : order.status_display || t("orderSuccess.processing")}
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] font-semibold text-(--text-muted)">
-                      Placed on{" "}
-                      {new Date(order.date_added).toLocaleDateString(undefined, {
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
+                      {t("orders.placedOn", {
+                        date: new Date(order.date_added).toLocaleDateString(undefined, {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                        }),
                       })}
                     </p>
                   </div>
@@ -209,9 +217,9 @@ export default function OrdersPage() {
                               {line.product?.name || "Product"}
                             </p>
                             <p className="mt-0.5 text-[10.5px] text-(--text-muted)">
-                              Qty {line.quantity} · $
+                              {t("orders.qty", { qty: line.quantity })} · $
                               {parseFloat(line.product?.price || 0).toFixed(2)}{" "}
-                              each
+                              {t("common.each")}
                             </p>
                           </div>
                         </div>
@@ -232,14 +240,14 @@ export default function OrdersPage() {
                     <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-(--accent-highlight)" />
                     <span>
                       <span className="font-bold text-(--text-secondary)">
-                        Ships to:
+                        {t("orders.shipsTo")}
                       </span>{" "}
                       {order.shipping_name}, {order.shipping_address1},{" "}
                       {order.shipping_city}
                     </span>
                   </p>
                   <p className="shrink-0 text-[11px] font-semibold text-(--text-muted)">
-                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                    {itemCount} {itemCount === 1 ? t("common.item") : t("common.items")}
                   </p>
                 </div>
               </article>
