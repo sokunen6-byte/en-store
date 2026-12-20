@@ -20,7 +20,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from main import exceptions, models
-from main.search_tree import build_product_tree
+from main.search_trie import build_product_trie
 from . import serializers
 
 User = get_user_model()
@@ -109,7 +109,7 @@ class ProductTagViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="suggest")
     def suggest(self, request):
         query = request.query_params.get("q", "")
-        return Response(build_product_tree(query, request=request, limit=16))
+        return Response(build_product_trie(query, request=request, limit=16))
 
 
 # ── Product Views ─────────────────────────────────────────────
@@ -125,7 +125,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"], url_path="suggest")
     def suggest(self, request):
         query = request.query_params.get("q", "")
-        return Response(build_product_tree(query, request=request, limit=16))
+        return Response(build_product_trie(query, request=request, limit=16))
 
     def get_queryset(self):
         if self.request.user.is_staff and self.action not in ("list", "suggest"):

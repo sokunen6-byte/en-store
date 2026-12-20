@@ -47,7 +47,7 @@ def _serialize_product_node(
     return node
 
 
-def build_product_tree(
+def build_product_trie(
     query,
     request=None,
     limit=16,
@@ -55,7 +55,7 @@ def build_product_tree(
     appearing_ids=None,
     section_edit_urls=None,
 ):
-    """Return categories and products grouped into a Category -> Products tree."""
+    """Return categories and products grouped into a Category -> Products trie."""
     q = (query or "").strip()
 
     products_qs = (
@@ -132,8 +132,8 @@ def build_product_tree(
     }
 
 
-def build_admin_search_tree(query, model_name="", request=None):
-    """Build live admin suggestion tree combining page-specific matches + product tree."""
+def build_admin_search_trie(query, model_name="", request=None):
+    """Build live admin suggestion trie combining page-specific matches + product trie."""
     q = (query or "").strip()
     model_key = (model_name or "").strip().lower()
 
@@ -233,7 +233,7 @@ def build_admin_search_tree(query, model_name="", request=None):
                 "url": reverse("admin:main_user_change", args=[user.id]),
             })
 
-    product_data = build_product_tree(
+    product_data = build_product_trie(
         q,
         request=request,
         limit=20,

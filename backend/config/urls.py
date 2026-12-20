@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404
 from main import models as main_models
 from main.admin import ProductAutocompleteJsonView
 from main.dashboard_metrics import build_dashboard_metrics
-from main.search_tree import build_admin_search_tree
+from main.search_trie import build_admin_search_trie
 
 
 def favicon_view(request):
@@ -49,10 +49,10 @@ def api_root_status(request):
 
 
 @staff_member_required
-def admin_search_tree_view(request):
+def admin_search_trie_view(request):
     q = request.GET.get("q", "")
     model_name = request.GET.get("model", "")
-    return JsonResponse(build_admin_search_tree(q, model_name=model_name, request=request))
+    return JsonResponse(build_admin_search_trie(q, model_name=model_name, request=request))
 
 
 @staff_member_required
@@ -96,7 +96,7 @@ urlpatterns = [
     path("", api_root_status, name="api_status"),
     path("favicon.ico", favicon_view, name="favicon"),
     path("api/health/", api_root_status, name="api_health"),
-    path("admin/search-tree/", admin_search_tree_view, name="admin_search_tree"),
+    path("admin/search-trie/", admin_search_trie_view, name="admin_search_trie"),
     path("admin/dashboard-metrics/", admin_dashboard_metrics_view, name="admin_dashboard_metrics"),
     path(
         "admin/product-preview/<int:product_id>/",
