@@ -11,7 +11,7 @@
   box-sizing: border-box;
 }
 
-.enstore-admin-tree {
+.enstore-admin-trie {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -28,21 +28,21 @@
   font-size: 12.5px;
 }
 
-.enstore-admin-tree[hidden] {
+.enstore-admin-trie[hidden] {
   display: none;
 }
 
-.enstore-tree-section {
+.enstore-trie-section {
   padding: 4px 0;
 }
 
-.enstore-tree-section + .enstore-tree-section {
+.enstore-trie-section + .enstore-trie-section {
   border-top: 1px solid var(--hairline-color, #e5e7eb);
   margin-top: 4px;
   padding-top: 6px;
 }
 
-.enstore-tree-branch {
+.enstore-trie-branch {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -56,12 +56,12 @@
   border-radius: 6px;
 }
 
-.enstore-tree-branch:hover {
+.enstore-trie-branch:hover {
   background: var(--darkened-bg, rgba(148, 163, 184, 0.12));
   color: var(--body-fg, #111827);
 }
 
-.enstore-tree-children {
+.enstore-trie-children {
   margin-left: 12px;
   padding-left: 10px;
   border-left: 1.5px solid var(--hairline-color, #d1d5db);
@@ -70,7 +70,7 @@
   gap: 2px;
 }
 
-.enstore-tree-leaf {
+.enstore-trie-leaf {
   position: relative;
   display: flex;
   align-items: center;
@@ -82,7 +82,7 @@
   transition: background-color 0.12s ease;
 }
 
-.enstore-tree-leaf::before {
+.enstore-trie-leaf::before {
   content: "";
   position: absolute;
   left: -10px;
@@ -92,12 +92,12 @@
   background: var(--hairline-color, #d1d5db);
 }
 
-.enstore-tree-leaf:hover,
-.enstore-tree-leaf.is-active {
+.enstore-trie-leaf:hover,
+.enstore-trie-leaf.is-active {
   background: var(--darkened-bg, rgba(37, 99, 235, 0.1));
 }
 
-.enstore-tree-thumb {
+.enstore-trie-thumb {
   width: 30px;
   height: 30px;
   border-radius: 6px;
@@ -108,40 +108,40 @@
   flex-shrink: 0;
 }
 
-.enstore-tree-main {
+.enstore-trie-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.enstore-tree-title {
+.enstore-trie-title {
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.enstore-tree-title mark {
+.enstore-trie-title mark {
   background: rgba(245, 158, 11, 0.28);
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;
 }
 
-.enstore-tree-meta {
+.enstore-trie-meta {
   font-size: 11px;
   color: var(--body-quiet-color, #6b7280);
 }
 
-.enstore-tree-action {
+.enstore-trie-action {
   font-size: 11px;
   font-weight: 600;
   color: var(--link-fg, #2563eb);
   flex-shrink: 0;
 }
 
-.enstore-tree-pill {
+.enstore-trie-pill {
   display: inline-flex;
   align-items: center;
   padding: 2px 9px;
@@ -156,11 +156,11 @@
   white-space: nowrap;
 }
 
-.enstore-tree-leaf.is-appearing {
+.enstore-trie-leaf.is-appearing {
   background: rgba(5, 150, 105, 0.04);
 }
 
-.enstore-tree-empty {
+.enstore-trie-empty {
   padding: 14px 10px;
   text-align: center;
   color: var(--body-quiet-color, #6b7280);
@@ -375,7 +375,7 @@ body.change-list .enstore-right-rail #changelist-filter {
     });
   }
 
-  function initAdminSearchTree() {
+  function initAdminSearchTrie() {
     const searchInput = document.getElementById("searchbar");
     const searchForm = document.getElementById("changelist-search");
     if (!searchInput || !searchForm) return;
@@ -393,7 +393,7 @@ body.change-list .enstore-right-rail #changelist-filter {
     wrap.appendChild(searchInput);
 
     const dropdown = document.createElement("div");
-    dropdown.className = "enstore-admin-tree";
+    dropdown.className = "enstore-admin-trie";
     dropdown.hidden = true;
     wrap.appendChild(dropdown);
 
@@ -403,7 +403,7 @@ body.change-list .enstore-right-rail #changelist-filter {
     let currentSeq = 0;
 
     function getLeaves() {
-      return Array.from(dropdown.querySelectorAll(".enstore-tree-leaf"));
+      return Array.from(dropdown.querySelectorAll(".enstore-trie-leaf"));
     }
 
     function setActiveLeaf(nextIdx) {
@@ -418,7 +418,7 @@ body.change-list .enstore-right-rail #changelist-filter {
       }
     }
 
-    function renderTree(data) {
+    function renderTrie(data) {
       const q = data.query || "";
       const sections = [];
 
@@ -426,18 +426,18 @@ body.change-list .enstore-right-rail #changelist-filter {
         const itemsHtml = data.page_matches
           .map((item) => {
             const thumb = item.thumbnail_url
-              ? `<img class="enstore-tree-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="">`
+              ? `<img class="enstore-trie-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="">`
               : "";
             const isAppearing = Boolean(item.is_appearing);
             const rightLabel = isAppearing
-              ? `<span class="enstore-tree-pill">In Appearing</span>`
-              : `<span class="enstore-tree-action">Edit →</span>`;
+              ? `<span class="enstore-trie-pill">In Appearing</span>`
+              : `<span class="enstore-trie-action">Edit →</span>`;
             return (
-              `<a class="enstore-tree-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(item.url)}">` +
+              `<a class="enstore-trie-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(item.url)}">` +
               thumb +
-              `<span class="enstore-tree-main">` +
-              `<span class="enstore-tree-title">${highlightMatch(item.label, q)}</span>` +
-              `<span class="enstore-tree-meta">${escapeHtml(item.meta)}</span>` +
+              `<span class="enstore-trie-main">` +
+              `<span class="enstore-trie-title">${highlightMatch(item.label, q)}</span>` +
+              `<span class="enstore-trie-meta">${escapeHtml(item.meta)}</span>` +
               `</span>` +
               rightLabel +
               `</a>`
@@ -445,36 +445,36 @@ body.change-list .enstore-right-rail #changelist-filter {
           })
           .join("");
         sections.push(
-          `<div class="enstore-tree-section">` +
-            `<div class="enstore-tree-branch"><span>${escapeHtml(data.page_label)} (${data.page_matches.length})</span></div>` +
-            `<div class="enstore-tree-children">${itemsHtml}</div>` +
+          `<div class="enstore-trie-section">` +
+            `<div class="enstore-trie-branch"><span>${escapeHtml(data.page_label)} (${data.page_matches.length})</span></div>` +
+            `<div class="enstore-trie-children">${itemsHtml}</div>` +
             `</div>`
         );
       }
 
       if (data.tree && data.tree.length) {
-        const treeHtml = data.tree
+        const trieHtml = data.tree
           .map((group) => {
             const catName = group.category ? group.category.name : "Products";
             const prodsHtml = (group.products || [])
               .map((p) => {
                 const targetUrl = modelName === "productimage" ? p.images_url : p.admin_url;
                 const thumb = p.thumbnail_url
-                  ? `<img class="enstore-tree-thumb" src="${escapeHtml(p.thumbnail_url)}" alt="">`
+                  ? `<img class="enstore-trie-thumb" src="${escapeHtml(p.thumbnail_url)}" alt="">`
                   : "";
                 const isAppearing = Boolean(p.is_appearing);
                 const rightLabel =
                   modelName === "productimage"
-                    ? `<span class="enstore-tree-action">Filter →</span>`
+                    ? `<span class="enstore-trie-action">Filter →</span>`
                     : isAppearing
-                      ? `<span class="enstore-tree-pill">In Appearing</span>`
-                      : `<span class="enstore-tree-action">Open →</span>`;
+                      ? `<span class="enstore-trie-pill">In Appearing</span>`
+                      : `<span class="enstore-trie-action">Open →</span>`;
                 return (
-                  `<a class="enstore-tree-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(targetUrl)}">` +
+                  `<a class="enstore-trie-leaf${isAppearing ? " is-appearing" : ""}" href="${escapeHtml(targetUrl)}">` +
                   thumb +
-                  `<span class="enstore-tree-main">` +
-                  `<span class="enstore-tree-title">${highlightMatch(p.name, q)}</span>` +
-                  `<span class="enstore-tree-meta">$${escapeHtml(p.price)} · ${p.image_count} ${p.image_count === 1 ? "photo" : "photos"}</span>` +
+                  `<span class="enstore-trie-main">` +
+                  `<span class="enstore-trie-title">${highlightMatch(p.name, q)}</span>` +
+                  `<span class="enstore-trie-meta">$${escapeHtml(p.price)} · ${p.image_count} ${p.image_count === 1 ? "photo" : "photos"}</span>` +
                   `</span>` +
                   rightLabel +
                   `</a>`
@@ -483,18 +483,18 @@ body.change-list .enstore-right-rail #changelist-filter {
               .join("");
 
             return (
-              `<div class="enstore-tree-section">` +
-              `<div class="enstore-tree-branch"><span>📁 ${highlightMatch(catName, q)} (${group.products.length})</span></div>` +
-              `<div class="enstore-tree-children">${prodsHtml}</div>` +
+              `<div class="enstore-trie-section">` +
+              `<div class="enstore-trie-branch"><span>📁 ${highlightMatch(catName, q)} (${group.products.length})</span></div>` +
+              `<div class="enstore-trie-children">${prodsHtml}</div>` +
               `</div>`
             );
           })
           .join("");
-        sections.push(treeHtml);
+        sections.push(trieHtml);
       }
 
       if (!sections.length) {
-        dropdown.innerHTML = `<div class="enstore-tree-empty">No matching suggestions for "${escapeHtml(q)}"</div>`;
+        dropdown.innerHTML = `<div class="enstore-trie-empty">No matching suggestions for "${escapeHtml(q)}"</div>`;
       } else {
         dropdown.innerHTML = sections.join("");
       }
@@ -506,7 +506,7 @@ body.change-list .enstore-right-rail #changelist-filter {
       const seq = ++currentSeq;
       try {
         const url =
-          "/admin/search-tree/?q=" +
+          "/admin/search-trie/?q=" +
           encodeURIComponent(q) +
           "&model=" +
           encodeURIComponent(modelName);
@@ -514,7 +514,7 @@ body.change-list .enstore-right-rail #changelist-filter {
         if (!res.ok || seq !== currentSeq) return;
         const data = await res.json();
         if (seq !== currentSeq) return;
-        renderTree(data);
+        renderTrie(data);
       } catch {
         dropdown.hidden = true;
       }
@@ -782,7 +782,7 @@ body.change-list .enstore-right-rail #changelist-filter {
   function boot() {
     initStickyChrome();
     initStickyChangelist();
-    initAdminSearchTree();
+    initAdminSearchTrie();
     initAutocompleteSourceContext();
     initLiveProductPreview();
   }

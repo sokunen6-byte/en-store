@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - **`backend/config/`** = Project settings ([settings.py](file:///d:/Bacholor/Y3S1/Python%20II/EnStore/backend/config/settings.py)) and root URL router ([urls.py](file:///d:/Bacholor/Y3S1/Python%20II/EnStore/backend/config/urls.py)).
-- **`backend/main/`** = All store models, storefront REST APIs (`main/api/`), Django Admin (`admin.py`), live dashboard metrics (`dashboard_metrics.py`), and autocomplete search (`search_tree.py`).
+- **`backend/main/`** = All store models, storefront REST APIs (`main/api/`), Django Admin (`admin.py`), live dashboard metrics (`dashboard_metrics.py`), and autocomplete search (`search_trie.py`).
 - **`backend/templates/`** = Custom Obsidian & Gold HTML templates for `/admin/` (Dashboard, Login, Breadcrumbs, Protected Delete).
 
 ---
