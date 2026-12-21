@@ -204,6 +204,25 @@ class KhqrPaymentAPITests(TestCase):
             self.assertEqual(order.status, models.Order.PAID)
             self.khqr_client.get_payment.assert_not_called()
 
+    def test_khqr_demo_mode_allows_retry_with_static_qr_payload(self):
+        with override_settings(
+            BAKONG_DEV_TOKEN="",
+            BAKONG_ACCOUNT_ID="",
+            KHQR_DEMO_MODE=True,
+            KHQR_DEMO_ACCOUNT_ID="EN SOKUN",
+            KHQR_DEMO_QR_PAYLOAD="000201010211REAL-QR-PAYLOAD",
+        ):
+            first = self._create_payment()
+            second = self._create_payment()
+
+        self.assertEqual(first.data["qr"], "000201010211REAL-QR-PAYLOAD")
+        self.assertEqual(second.data["qr"], first.data["qr"])
+        self.assertNotEqual(first.data["reference"], second.data["reference"])
+
+        intents = list(models.PaymentIntent.objects.order_by("id"))
+        self.assertEqual(len(intents), 2)
+        self.assertNotEqual(intents[0].md5, intents[1].md5)
+
     def test_khqr_create_uses_server_basket_total_and_returns_qr(self):
         res = self._create_payment()
         self.assertEqual(res.data["status"], "pending")
@@ -465,3 +484,10 @@ class KhqrServiceTests(TestCase):
         self.assertEqual(qr, "000201010211REAL-QR-PAYLOAD")
         self.assertEqual(len(md5), 32)
         self.assertRegex(md5, r"^[0-9a-f]{32}$")
+
+        # A static payload must still produce a unique md5 per payment.
+        qr2, md5_2 = payments.create_khqr_payment(
+            amount=Decimal("12.50"), currency="USD", reference="ENS-DEMO-003"
+        )
+        self.assertEqual(qr2, qr)
+        self.assertNotEqual(md5_2, md5)
