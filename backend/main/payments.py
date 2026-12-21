@@ -97,7 +97,12 @@ def create_khqr_payment(*, amount, currency, reference, store_label="EnStore"):
         ).strip()
         if static_payload:
             # Show the merchant's real (static) KHQR payload in demo mode.
-            md5 = hashlib.md5(static_payload.encode("utf-8")).hexdigest()
+            # Mix in the per-payment reference so every intent gets a unique
+            # md5; the payload itself is static, but ``PaymentIntent.md5`` is
+            # unique and reusing it would break retries.
+            md5 = hashlib.md5(
+                f"{static_payload}:{reference}".encode("utf-8")
+            ).hexdigest()
             return static_payload, md5
 
     client = _get_khqr_client()
