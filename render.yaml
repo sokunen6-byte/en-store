@@ -37,3 +37,6 @@ services:
         value: Phnom Penh
       - key: BAKONG_PAYMENT_TTL_SECONDS
         value: "300"
+      # Render terminates HTTPS and sets X-Forwarded-Proto itself.
+      - key: TRUST_PROXY_SSL_HEADER
+        value: "True"

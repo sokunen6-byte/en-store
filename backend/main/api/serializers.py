@@ -211,10 +211,7 @@ class ProductReviewSerializer(serializers.ModelSerializer):
 
     def get_author_name(self, obj):
         full_name = f"{obj.user.first_name} {obj.user.last_name}".strip()
-        if full_name:
-            return full_name
-        email_prefix = (obj.user.email or "").split("@")[0].strip()
-        return email_prefix or "Customer"
+        return full_name or "Customer"
 
     def get_is_owner(self, obj):
         request = self.context.get("request")

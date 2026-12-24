@@ -243,8 +243,17 @@ if _render_host:
     if _render_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
-if not DEBUG:
+# Only trust X-Forwarded-Proto when explicitly enabled for a reverse proxy
+# (e.g. Render, Nginx) that terminates HTTPS and sets the header itself.
+# Without this opt-in, clients could spoof the header on a direct deployment.
+if os.environ.get("TRUST_PROXY_SSL_HEADER", "False").strip().lower() in (
+    "true",
+    "1",
+    "yes",
+):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     if not TESTING:
         SESSION_COOKIE_SECURE = True
@@ -330,6 +339,16 @@ KHQR_DEMO_MODE = os.environ.get("KHQR_DEMO_MODE", "False").strip().lower() in (
     "yes",
     "on",
 )
+
+# Demo mode lets a user mark an order PAID without a real payment, so it must
+# never be enabled on a production server (DEBUG=False). Tests are exempt
+# because they force DEBUG=False at runtime and enable demo mode per-test.
+if KHQR_DEMO_MODE and not DEBUG and not TESTING:
+    raise ImproperlyConfigured(
+        "KHQR_DEMO_MODE=True is only allowed in development (DEBUG=True). "
+        "Set KHQR_DEMO_MODE=False and configure BAKONG_DEV_TOKEN / "
+        "BAKONG_ACCOUNT_ID in production."
+    )
 KHQR_DEMO_ACCOUNT_ID = (
     os.environ.get("KHQR_DEMO_ACCOUNT_ID", "enstore@demo").strip() or "enstore@demo"
 )

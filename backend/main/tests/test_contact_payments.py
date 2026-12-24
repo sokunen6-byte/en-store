@@ -449,6 +449,25 @@ class KhqrServiceTests(TestCase):
             )
 
     @override_settings(
+        DEBUG=False,
+        TESTING=False,
+        BAKONG_DEV_TOKEN="",
+        BAKONG_ACCOUNT_ID="",
+        KHQR_DEMO_MODE=True,
+        KHQR_DEMO_ACCOUNT_ID="enstore@demo",
+        KHQR_DEMO_QR_PAYLOAD="",
+    )
+    def test_demo_mode_is_refused_outside_debug_or_tests(self):
+        from main import payments
+
+        self.assertFalse(payments.khqr_demo_mode())
+        self.assertFalse(payments.khqr_is_available())
+        with self.assertRaises(payments.KhqrConfigurationError):
+            payments.create_khqr_payment(
+                amount=Decimal("12.50"), currency="USD", reference="ENS-DEMO-PROD"
+            )
+
+    @override_settings(
         BAKONG_DEV_TOKEN="",
         BAKONG_ACCOUNT_ID="",
         KHQR_DEMO_MODE=True,
