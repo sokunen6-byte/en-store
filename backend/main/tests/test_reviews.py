@@ -105,7 +105,8 @@ class ProductReviewAPITests(TestCase):
         self.assertNotIn("@", res1.data["author_name"])
         self.assertTrue(res1.data["is_owner"])
 
-        # Nameless non-buyer -> verified_purchase=False, author_name uses email prefix (no @domain)
+        # Nameless non-buyer -> verified_purchase=False, generic author_name
+        # so the reviewer's email address is never exposed.
         self.client.force_authenticate(user=self.nameless_user)
         res2 = self.client.post(
             f"/api/products/{self.product.id}/reviews/",
@@ -114,7 +115,8 @@ class ProductReviewAPITests(TestCase):
         )
         self.assertEqual(res2.status_code, 201)
         self.assertFalse(res2.data["verified_purchase"])
-        self.assertEqual(res2.data["author_name"], "privateuser")
+        self.assertEqual(res2.data["author_name"], "Customer")
+        self.assertNotIn("privateuser", res2.data["author_name"])
         self.assertNotIn("@", res2.data["author_name"])
 
         # List endpoint summary & breakdown

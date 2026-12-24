@@ -49,10 +49,19 @@ def khqr_is_configured():
 
 
 def khqr_demo_mode():
-    """Return True when local demo QR generation is enabled and real credentials are absent."""
+    """Return True when local demo QR is enabled in a dev/test environment.
+
+    Demo mode bypasses real Bakong verification, so it is refused whenever
+    neither DEBUG nor TESTING is active (defense in depth on top of the
+    startup guard in config/settings.py).
+    """
+    demo_allowed = bool(getattr(settings, "DEBUG", False)) or bool(
+        getattr(settings, "TESTING", False)
+    )
     return (
         not khqr_is_configured()
         and bool(getattr(settings, "KHQR_DEMO_MODE", False))
+        and demo_allowed
     )
 
 
